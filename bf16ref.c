@@ -72,10 +72,16 @@ static size_t g_sw = 0;
 static int g_lanes = 16;
 #define BFR7_LAYOUT() (g_sw == 0 && g_lanes == 16)
 static const char *g_outpath;          /* removed if we fail */
+#ifdef CMX_UNIFIED
+const char *bf16ref_tmp_out;           /* cmx's temporary output: removed if we fail before opening it */
+#endif
 
 __attribute__((noreturn)) static void die(const char *m) {
     fprintf(stderr, "bf16ref: %s\n", m);
     if (g_outpath) unlink(g_outpath);
+#ifdef CMX_UNIFIED
+    else if (bf16ref_tmp_out) unlink(bf16ref_tmp_out);
+#endif
     _exit(1);
 }
 /* Runs fn(arg) on n threads (1..256). Every worker takes its jobs from a shared counter, so if a thread cannot

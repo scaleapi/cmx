@@ -17,6 +17,7 @@
  * bytes of IN. OUT is written to a temporary file beside it and renamed over OUT only on success; an OUT that is
  * the same file as IN or BASE is refused.
  */
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -129,9 +130,16 @@ static int is_bf16_safetensors(const char *path) {
 }
 
 /* The output is written to a temporary file next to it and renamed over it only when the codec succeeds, so a
- * failed run (a wrong reference, a damaged archive) leaves an existing output as it was. */
-static char *g_tmp;
-static int g_keep_mode; static mode_t g_mode;     /* an existing output's permissions, kept when it is replaced */
+ * failed run (a wrong reference, a damaged archive) leaves an existing output as it was.  The temporary file is
+ * created by mkstemp (mode 0600, owned by us) and stays in place while the codec opens it by name and truncates
+ * it, so nobody else can swap in a link meanwhile (in a sticky directory such as /tmp) or read it before it is
+ * done.  An output that is a symbolic link to a plain file is handled at its target: the target is replaced and
+ * the link kept. */
+#ifdef CMX_UNIFIED
+extern const char *bf16ref_tmp_out;          /* bf16ref removes it if it fails before opening the output */
+#endif
+static char *g_tmp, *g_final;
+static mode_t g_mode;                          /* the permissions the output ends up with */
 static void drop_tmp(void) { if (g_tmp) unlink(g_tmp); }
 static int same_file(const struct stat *a, const char *path) {
     struct stat b;
@@ -142,26 +150,32 @@ static const char *prepare_output(const char *out, const char *in, const char *r
     struct stat so, lo;
     int exists = stat(out, &so) == 0;
     if (exists && (same_file(&so, in) || same_file(&so, ref))) fail("the output is the same file as the input or the reference");
-    /* write in place to anything that is not a plain file (a device such as /dev/null) or is a symbolic link */
-    if (exists && (!S_ISREG(so.st_mode) || (lstat(out, &lo) == 0 && S_ISLNK(lo.st_mode)))) return out;
-    size_t n = strlen(out) + 16;
+    /* write in place to anything that is not a plain file (a device such as /dev/null) */
+    if (exists && !S_ISREG(so.st_mode)) return out;
+    /* a link to a plain file: replace the file it points to */
+    if (exists && lstat(out, &lo) == 0 && S_ISLNK(lo.st_mode)) {
+        if (!(g_final = realpath(out, NULL))) { perror(out); fail("cannot resolve the output link"); }
+    } else if (!(g_final = strdup(out))) fail("out of memory");
+    size_t n = strlen(g_final) + 16;
     g_tmp = malloc(n); if (!g_tmp) fail("out of memory");
-    snprintf(g_tmp, n, "%s.cmx-XXXXXX", out);
-    /* reserve a unique name, then leave the file to the codec: bf16ref removes the file it was writing when it
-     * fails, cmxc exits and drop_tmp removes it, and an error before either opens it leaves nothing behind */
+    snprintf(g_tmp, n, "%s.cmx-XXXXXX", g_final);
     int fd = mkstemp(g_tmp);
     if (fd < 0) { free(g_tmp); g_tmp = NULL; perror(out); fail("cannot create a temporary file next to the output"); }
-    close(fd); unlink(g_tmp);
-    if (exists) { g_keep_mode = 1; g_mode = so.st_mode & 07777; }
+    close(fd);
+    if (exists) g_mode = so.st_mode & 07777;
+    else { mode_t um = umask(0); umask(um); g_mode = 0666 & ~um; }      /* what a newly created file would get */
     atexit(drop_tmp);
+#ifdef CMX_UNIFIED
+    bf16ref_tmp_out = g_tmp;
+#endif
     return g_tmp;
 }
-static int finish_output(int rc, const char *out) {
+static int finish_output(int rc) {
     if (!g_tmp) return rc;
-    if (rc == 0 && g_keep_mode) chmod(g_tmp, g_mode);
-    if (rc == 0 && rename(g_tmp, out)) { perror(out); rc = 1; }
+    if (rc == 0 && chmod(g_tmp, g_mode)) { perror(g_tmp); rc = 1; }
+    if (rc == 0 && rename(g_tmp, g_final)) { perror(g_final); rc = 1; }
     if (rc) unlink(g_tmp);
-    free(g_tmp); g_tmp = NULL;
+    free(g_tmp); g_tmp = NULL; free(g_final); g_final = NULL;
     return rc;
 }
 
@@ -210,10 +224,10 @@ int main(int argc, char **argv) {
         if (lanes) { av[ac++] = "-l"; av[ac++] = (char *)lanes; }
         if (gpu) av[ac++] = "--gpu";
         av[ac] = NULL;
-        return finish_output(bf16ref_main(ac, av), out);
+        return finish_output(bf16ref_main(ac, av));
     }
     if (threads) setenv("CMXC_THREADS", threads, 1);
     if (max) setenv("CMX_NIBO", "0", 1);
     char *av[5] = {"cmxc", argv[1], argv[2], (char *)dst, NULL};
-    return finish_output(cmxc_main(4, av), out);
+    return finish_output(cmxc_main(4, av));
 }

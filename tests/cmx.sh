@@ -128,6 +128,19 @@ check "$CMX" d "$T/w.cmx" "$T/dest" && same "a good run replaces the existing ou
 chmod 600 "$T/dest"; check "$CMX" d "$T/w.cmx" "$T/dest"
 [ "$(ls -l "$T/dest" | cut -c1-10)" = "-rw-------" ] && ok "a replaced output keeps its permissions" || bad "a replaced output keeps its permissions"
 check "$CMX" d "$T/w.cmx" /dev/null && ok "an output that is a device is written in place"
+# an output that is a link to a plain file: a failed run leaves the target and the link as they were; a good run
+# replaces the target and keeps the link
+cp "$T/dest.orig" "$T/target"; ln -s target "$T/out.link"
+refuse "decoding with the wrong reference through a link" "$CMX" d "$T/d.cmx" "$T/out.link" --ref "$T/ft.safetensors"
+same "link, wrong reference: the target is unchanged" "$T/dest.orig" "$T/target"
+[ -L "$T/out.link" ] && ok "link, wrong reference: the link is kept" || bad "link, wrong reference: the link is kept"
+check "$CMX" d "$T/w.cmx" "$T/out.link" && same "link, good run: the target is replaced" "$T/ft.safetensors" "$T/target"
+[ -L "$T/out.link" ] && ok "link, good run: the link is kept" || bad "link, good run: the link is kept"
+# a new output gets 0666 less the umask, not the temporary file's 0600
+rm -f "$T/new.out"; (umask 022; "$CMX" d "$T/w.cmx" "$T/new.out" >/dev/null 2>&1)
+[ "$(ls -l "$T/new.out" | cut -c1-10)" = "-rw-r--r--" ] && ok "a new output gets the umask's permissions" || bad "a new output gets the umask's permissions"
+# an error before the weights codec opens its output (a missing reference) leaves no temporary file either
+refuse "a missing reference" "$CMX" d "$T/d.cmx" "$T/new2.out" --ref "$T/no-such-file"
 left=$(ls "$T" | grep -c '\.cmx-') ; [ "$left" -eq 0 ] && ok "no temporary files are left behind" || bad "temporary files left: $left"
 
 # ---- a BFR8 index offset near 2^32 is refused at the index (it once wrapped past the check)

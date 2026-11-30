@@ -54,7 +54,8 @@ the tensors of other dtypes raw.
 
 **The output.** `cmx` writes to a temporary file next to the output and renames it over the output only when
 the run succeeds, so a failed run (a wrong reference, a damaged archive) leaves an existing output as it was.
-It refuses an output that is the same file as the input or the reference.
+It refuses an output that is the same file as the input or the reference. If the output is a symbolic link to a
+file, the file it points to is replaced and the link is kept; a device such as `/dev/null` is written directly.
 
 | Option | Effect |
 |---|---|
