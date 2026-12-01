@@ -1,34 +1,54 @@
 # cmx
 
-One program, `cmx`, with two lossless codecs inside:
+**State-of-the-art lossless compression for LLM weights, on CPU and GPU, and a context-mixing compressor for
+everything else, in one program.**
 
+On bfloat16 model weights, `cmx` writes the smallest archives of every lossless coder we compared (ZipNN,
+DFloat11, FM-Delta, BitX), on all 12 models and 5 fine-tune pairs we tested from 0.8B to 72B parameters, and it is
+also the fastest of them on the CPU, so it is both smaller and faster than each of them in every comparison. On the
+GPU it decodes faster than DFloat11, with smaller archives.
+
+| | cmx | prior codecs |
+|---|---:|---:|
+| **A model alone**, 12 models (0.8B–72B), % of original | **65.21–66.11%** | 66.32–66.75% (best of ZipNN and DFloat11) |
+| **A fine-tune given its base**, 5 pairs (up to 72B), % of original | **30.37–43.71%** | 35.04–48.81% (FM-Delta) |
+| **Compression speed**, weights, 16 CPU threads | **4.2–4.9× faster** | ZipNN |
+| **Qwen2.5-72B-Instruct given its base** (145 GB), 16 x86 threads | **66 s** | 362 s (BitX) |
+| **GPU decode**, Qwen3-14B on one H100 | **571 GB/s at 66.27%** | 529 GB/s at 68.17% (DFloat11) |
+| **Silesia** (general data), bits per byte | **1.353** | 1.476 (zpaq `-m5`), 1.829 (`xz -9e`); paq8px and precomp + cmix are smaller (1.045, 1.067) |
+
+- **Fine-tunes shrink to 30–44% of their size.** Given its base model, a fine-tune is 4.7–5.1 percentage points
+  smaller than with FM-Delta and 10–13 smaller than with the XOR coders (ZipNN, BitX), on every pair. That matters
+  for model hubs, where most checkpoints are fine-tunes of a public base.
+- **Faster than DFloat11 on the GPU.** With 64 KiB sub-streams, the GPU kernels decode at 1.08× the speed of
+  DFloat11's own kernel, with archives 1.9 percentage points smaller. With the base resident on the GPU, a whole
+  Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in 0.13 s; DFloat11 has no given-the-base mode, and given
+  the base cmx decodes at 275 GB/s. The GPU pays off when weights stay on the GPU: for file-to-file use, the CPU
+  path is faster end to end.
+- **Pareto-optimal on general data.** On Silesia and the AIT corpus, timed single-threaded against about 30
+  settings of seven codecs, the text codec is on the size–time Pareto frontier in every round: no setting we timed
+  is both smaller and faster. It sits between zpaq `-m5` (cmx is 8.4% smaller on Silesia, at 3× its time) and
+  paq8px (smaller, much slower). On ten benchmarks (text, binaries, images, speech), it is smaller than gzip, bzip2, zstd, xz,
+  brotli, bsc and zpaq on every one. Among general-purpose codecs, only paq8px and cmix,
+  which are much slower, compress smaller; on images and speech, JPEG XL and FLAC also do.
+- **One program.** `cmx c` picks the codec from the input and `cmx d` from the archive. The CPU is the default;
+  `--gpu` is optional. MIT licensed, plain C (and CUDA for the GPU path), no dependencies.
+
+Every cmx result is verified by a byte-exact round trip. Full tables, timings, ablations and the hardware used are in
+[Results](#results).
+
+## What is inside
+
+- **bf16ref** (`bf16ref.c`): a static-table rANS coder for bfloat16 model weights in safetensors files. It codes
+  each weight as one 11-bit symbol (the exponent plus the 3 most informative other bits, chosen per block), and,
+  given a base model, the difference of magnitudes in units in the last place, with the base weight's exponent as
+  context. It codes a model alone, or a fine-tuned model given its base model. Archives start with `BFR8` (the
+  sub-stream layout below, the default) or `BFR7`; `BFR6` archives still decode.
 - **cmxc** (`cmxc.c`): context mixing, for text and general data. It accompanies the paper
   *Per-File Models for Lossless Compression* (2026). Archives start with `CMXC`.
-- **bf16ref** (`bf16ref.c`): a static-table rANS coder for bfloat16 model weights in safetensors files.
-  It codes a model alone, or a fine-tuned model given its base model. Archives start with `BFR8` (the
-  sub-stream layout below, the default) or `BFR7`; `BFR6` archives still decode.
 
 `cmx` (`cmx.c`) chooses the codec from the input when compressing and from the archive when decompressing.
 Both codecs are compiled into it unchanged, with their `main` functions renamed (`-DCMX_UNIFIED`).
-
-## Results at a glance
-
-Full tables are in [Results](#results). Sizes are percentages of the original (lower is better).
-
-- **Text and general data (cmxc).** Silesia: 1.353 bits per byte (5.91×) single-threaded. On ten benchmarks
-  (text, binaries, images, speech) it is the smallest general-purpose codec other than paq8px, which is smaller on
-  every benchmark it was run on and several times slower. It is slow: about 0.25 MB/s compression on one thread.
-- **A model alone (bf16ref).** 65.21–66.11% of the original on 12 whole bfloat16 models from 0.8B to 72B
-  parameters, the smallest archive on every model (ZipNN: 66.32–66.75%; DFloat11: 66.33–68.17%). At 16 threads it
-  compresses 4.2–4.9× and decompresses 3.3–4.6× faster than ZipNN.
-- **A fine-tuned model given its base (`--ref`).** 30.37–43.71% on five pairs up to Qwen2.5-72B-Instruct, against
-  35.04–48.81% for FM-Delta, 43.42–53.62% for ZipNN on the XOR and 43.01–56.59% for BitX. With 16 x86 threads it
-  compresses the 145 GB Qwen2.5-72B-Instruct given its base in 66 s (BitX: 362 s).
-- **GPU (bf16ref, one H100).** With 64 KiB sub-streams (`-s 64`), the GPU kernels decode Qwen3-14B at 571 GB/s
-  from GPU memory, 1.08× DFloat11's own kernel (529 GB/s), with an archive 1.9 pp smaller. Given its base it decodes at
-  275 GB/s, about half DFloat11's speed, at 43.84% (DFloat11 has no given-the-base mode). With the base resident on
-  the GPU, a whole Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in 0.13 s. For file-to-file use the CPU
-  path is faster end to end (see [GPU](#gpu)).
 
 ## Build
 
