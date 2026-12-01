@@ -1,5 +1,16 @@
 # cmx
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/pareto-dark.png">
+    <img src="docs/img/pareto.png" width="49%" alt="General data on the AIT corpus: bits per byte against total single-threaded time for 32 settings of 7 codecs. cmx (4.54 bits per byte) lies on the Pareto frontier between zpaq and paq8px.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/gpu-dark.png">
+    <img src="docs/img/gpu.png" width="49%" alt="Qwen3-14B on one H100: decode speed against archive size. cmx --gpu decodes at 571 GB/s at 66.27% of the original, DFloat11 at 529 GB/s at 68.17%, cmx given its base at 275 GB/s at 43.84%, and ZipNN on 192 CPU cores at 4.0 GB/s at 66.75%.">
+  </picture>
+</p>
+
 **State-of-the-art lossless compression for LLM weights, on CPU and GPU, and a context-mixing compressor for
 everything else, in one program.**
 
