@@ -73,14 +73,15 @@ static int g_lanes = 16;
 #define BFR7_LAYOUT() (g_sw == 0 && g_lanes == 16)
 static const char *g_outpath;          /* removed if we fail */
 #ifdef CMX_UNIFIED
-const char *bf16ref_tmp_out;           /* cmx's temporary output: removed if we fail before opening it */
+extern int cmx_out_fd;                 /* cmx's temporary output, open; we write cmx_out_path through it */
+extern const char *cmx_out_path;       /* removed if we fail before opening it */
 #endif
 
 __attribute__((noreturn)) static void die(const char *m) {
     fprintf(stderr, "bf16ref: %s\n", m);
     if (g_outpath) unlink(g_outpath);
 #ifdef CMX_UNIFIED
-    else if (bf16ref_tmp_out) unlink(bf16ref_tmp_out);
+    else if (cmx_out_path) unlink(cmx_out_path);
 #endif
     _exit(1);
 }
@@ -1251,7 +1252,13 @@ int main(int argc, char **argv) {
     double t0 = now();
     size_t ilen, rlen = 0;
     const uint8_t *in = map_file(argv[2], &ilen), *ref = refpath ? map_file(refpath, &rlen) : NULL;
-    int fd = open(argv[3], O_WRONLY | O_CREAT | O_TRUNC, 0644); if (fd < 0) die("cannot open output");
+#ifdef CMX_UNIFIED
+    int fd = cmx_out_fd >= 0 && cmx_out_path && !strcmp(argv[3], cmx_out_path) ? dup(cmx_out_fd)
+                                                                             : open(argv[3], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+#else
+    int fd = open(argv[3], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+#endif
+    if (fd < 0) die("cannot open output");
     g_outpath = argv[3];
     if (argv[1][0] == 'c') {
         Segs S = {0}; uint64_t bsz = (uint64_t)bmib << 20;

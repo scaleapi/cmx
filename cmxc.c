@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include <time.h>
 #include <pthread.h>
+#include <unistd.h>
 
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
 #include <arm_neon.h>
@@ -1973,8 +1974,16 @@ static uint8_t* slurp(const char*path,size_t*outn,size_t lead){
     if(n && fread(b+lead,1,n,f)!=n){fprintf(stderr,"cmxc: short read %s\n",path);exit(1);}
     fclose(f); *outn=n; return b;
 }
+#ifdef CMX_UNIFIED
+extern int cmx_out_fd; extern const char *cmx_out_path;   /* cmx's temporary output, open: written through it */
+#endif
 static void spew(const char*path,const uint8_t*b,size_t n){
+#ifdef CMX_UNIFIED
+    int dfd = cmx_out_fd>=0 && cmx_out_path && !strcmp(path,cmx_out_path) ? dup(cmx_out_fd) : -1;
+    FILE*f = dfd>=0 ? fdopen(dfd,"wb") : fopen(path,"wb"); if(!f){perror(path);exit(1);}
+#else
     FILE*f=fopen(path,"wb"); if(!f){perror(path);exit(1);}
+#endif
     if(n && fwrite(b,1,n,f)!=n){fprintf(stderr,"cmxc: short write %s\n",path);exit(1);}
     if(fclose(f)){perror("close");exit(1);}
 }

@@ -17,6 +17,7 @@
  * bytes of IN. OUT is written to a temporary file beside it and renamed over OUT only on success; an OUT that is
  * the same file as IN or BASE is refused.
  */
+#include <fcntl.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -131,13 +132,11 @@ static int is_bf16_safetensors(const char *path) {
 
 /* The output is written to a temporary file next to it and renamed over it only when the codec succeeds, so a
  * failed run (a wrong reference, a damaged archive) leaves an existing output as it was.  The temporary file is
- * created by mkstemp (mode 0600, owned by us) and stays in place while the codec opens it by name and truncates
- * it, so nobody else can swap in a link meanwhile (in a sticky directory such as /tmp) or read it before it is
- * done.  An output that is a symbolic link to a plain file is handled at its target: the target is replaced and
- * the link kept. */
-#ifdef CMX_UNIFIED
-extern const char *bf16ref_tmp_out;          /* bf16ref removes it if it fails before opening the output */
-#endif
+ * created by mkstemp (mode 0600, owned by us) and the codec writes through that descriptor, never reopening the
+ * name, so nobody can swap in a link or another file meanwhile or read it before it is done.  An output that is a
+ * symbolic link to a plain file is handled at its target: the target is replaced and the link kept. */
+int cmx_out_fd = -1;                           /* the codecs write the output named cmx_out_path to this */
+const char *cmx_out_path;
 static char *g_tmp, *g_final;
 static mode_t g_mode;                          /* the permissions the output ends up with */
 static void drop_tmp(void) { if (g_tmp) unlink(g_tmp); }
@@ -161,20 +160,23 @@ static const char *prepare_output(const char *out, const char *in, const char *r
     snprintf(g_tmp, n, "%s.cmx-XXXXXX", g_final);
     int fd = mkstemp(g_tmp);
     if (fd < 0) { free(g_tmp); g_tmp = NULL; perror(out); fail("cannot create a temporary file next to the output"); }
-    close(fd);
     if (exists) g_mode = so.st_mode & 07777;
     else { mode_t um = umask(0); umask(um); g_mode = 0666 & ~um; }      /* what a newly created file would get */
     atexit(drop_tmp);
-#ifdef CMX_UNIFIED
-    bf16ref_tmp_out = g_tmp;
-#endif
+    cmx_out_fd = fd; cmx_out_path = g_tmp;
     return g_tmp;
 }
 static int finish_output(int rc) {
     if (!g_tmp) return rc;
-    if (rc == 0 && chmod(g_tmp, g_mode)) { perror(g_tmp); rc = 1; }
+    struct stat a, b;
+    if (rc == 0 && fchmod(cmx_out_fd, g_mode)) { perror(g_tmp); rc = 1; }
+    /* rename only the file we wrote: the name must still lead to it */
+    if (rc == 0 && (fstat(cmx_out_fd, &a) || lstat(g_tmp, &b) || a.st_dev != b.st_dev || a.st_ino != b.st_ino)) {
+        fprintf(stderr, "cmx: %s was replaced while it was written\n", g_tmp); free(g_tmp); g_tmp = NULL; return 1;
+    }
     if (rc == 0 && rename(g_tmp, g_final)) { perror(g_final); rc = 1; }
     if (rc) unlink(g_tmp);
+    close(cmx_out_fd); cmx_out_fd = -1;
     free(g_tmp); g_tmp = NULL; free(g_final); g_final = NULL;
     return rc;
 }
