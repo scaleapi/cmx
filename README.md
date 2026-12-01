@@ -11,6 +11,25 @@ One program, `cmx`, with two lossless codecs inside:
 `cmx` (`cmx.c`) chooses the codec from the input when compressing and from the archive when decompressing.
 Both codecs are compiled into it unchanged, with their `main` functions renamed (`-DCMX_UNIFIED`).
 
+## Results at a glance
+
+Full tables are in [Results](#results). Sizes are percentages of the original (lower is better).
+
+- **Text and general data (cmxc).** Silesia: 1.353 bits per byte (5.91×) single-threaded. On ten benchmarks
+  (text, binaries, images, speech) it is the smallest general-purpose codec other than paq8px, which is smaller on
+  every benchmark it was run on and several times slower. It is slow: about 0.25 MB/s compression on one thread.
+- **A model alone (bf16ref).** 65.21–66.11% of the original on 12 whole bfloat16 models from 0.8B to 72B
+  parameters, the smallest archive on every model (ZipNN: 66.32–66.75%; DFloat11: 66.33–68.17%). At 16 threads it
+  compresses 4.2–4.9× and decompresses 3.3–4.6× faster than ZipNN.
+- **A fine-tuned model given its base (`--ref`).** 30.37–43.71% on five pairs up to Qwen2.5-72B-Instruct, against
+  35.04–48.81% for FM-Delta, 43.42–53.62% for ZipNN on the XOR and 43.01–56.59% for BitX. With 16 x86 threads it
+  compresses the 145 GB Qwen2.5-72B-Instruct given its base in 66 s (BitX: 362 s).
+- **GPU (bf16ref, one H100).** With 64 KiB sub-streams (`-s 64`), the GPU kernels decode Qwen3-14B at 571 GB/s
+  from GPU memory, 1.08× DFloat11's own kernel (529 GB/s), with an archive 1.9 pp smaller. Given its base it decodes at
+  275 GB/s, about half DFloat11's speed, at 43.84% (DFloat11 has no given-the-base mode). With the base resident on
+  the GPU, a whole Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in 0.13 s. For file-to-file use the CPU
+  path is faster end to end (see [GPU](#gpu)).
+
 ## Build
 
 ```
@@ -154,8 +173,9 @@ MIT; see [LICENSE](LICENSE).
 
 ## Results
 
-All runs are on an Apple M5 Pro (6 performance + 12 efficiency cores, macOS), except the GPU runs. Every result
-was checked by a byte-exact round trip unless marked ‡ (compressed size only).
+Runs are on an Apple M5 Pro (6 performance + 12 efficiency cores, macOS) unless a table says otherwise: the x86
+timings and the GPU runs used a cloud GPU node (AMD EPYC 7R13 host CPUs, one H100). Every result was checked by a
+byte-exact round trip unless marked ‡ (compressed size only) or described as computed.
 
 ### Text and general data (cmxc)
 
@@ -174,8 +194,8 @@ was checked by a byte-exact round trip unless marked ‡ (compressed size only).
 | bsc `-e2` | 46,536,916 | 1.7566 | 4.554× | 11.7 (11.7–12.0) |
 | xz `-9e` | 48,456,004 | 1.8291 | 4.374× | 57.5 (57.2–57.6) |
 | brotli `-11` | 49,564,563 | 1.8709 | 4.276× | 217.7 (217.3–218.7) |
-| zstd `-19` | 52,895,350 | 1.9966 | 4.007× | 40.4 (40.3–40.4) |
 | zstd `-22` | 52,369,178 | 1.9768 | 4.047× | 52.6 (52.5–52.7) |
+| zstd `-19` | 52,895,350 | 1.9966 | 4.007× | 40.4 (40.3–40.4) |
 
 **Ten benchmarks**, every codec single-threaded at its strongest setting. Units: bits per byte (b/B), per
 8-bit RGB sub-pixel (b/sp) or per 16-bit PCM sample (b/smp); lower is better. paq8px `-11` was not run on the
@@ -198,6 +218,23 @@ F = FLAC `-8`).
 cmx is the smallest of the general-purpose codecs other than paq8px on all ten benchmarks; paq8px is smaller on
 every benchmark it was run on.
 
+**Model weights with the text codec.** On the 1 GB slice from the middle of Llama-3.1-8B-Instruct that ZipNN
+uses, cmxc (`--codec text`) reaches 65.10%, against 66.38% for ZipNN, 65.14% for zpaq `-m5`, 69.73% for
+`xz -9e` and 77.60% for `zstd -3`; the order-0 entropy of the 16-bit values is 65.44%. On the first 16 MiB,
+paq8px `-11` reaches 65.06% (cmxc: 65.15%) at 28× cmxc's time (2,396 s vs 86 s) and 12.4 GiB of memory (cmxc:
+3.2 GiB). The weights carry almost no sequential context beyond the distribution of their values, which is why
+bf16ref, a static coder several thousand times faster, reaches about the same size on the whole model (65.21%).
+
+**From the paper** (*Per-File Models for Lossless Compression*):
+- Of twenty pre-registered changes to the 83-expert context-mixing model, each tested against a bit-exact
+  off-switch and a held-out set, fifteen fail, and in four of nine controlled additions a matched control that
+  adds the same machinery but no information does as well or better.
+- Giving each file the best of four candidate models reduces held-out code length by 0.702%, against 0.361% for
+  the best single model (1.95×); a deterministic 64 KB probe recovers 99.6% of this oracle without a learned
+  selector.
+- Searching invertible transforms per file found an exact lagged recurrence that takes one file from 7.95 to 0.058
+  bits per byte.
+
 ### Model weights (bf16ref)
 
 Whole models in bfloat16 safetensors, as a percentage of the original size (lower is better). Times are the
@@ -206,18 +243,31 @@ the default BFR8 layout is about 0.04 percentage points larger, and decodes as f
 
 **A model alone**
 
-| model | size | cmx | ZipNN | DFloat11 (published) | cmx, 16 threads | ZipNN, 16 threads | cmx, 1 thread |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Llama-3.1-8B-Instruct | 16.1 GB | **65.21%** | 66.39% | 67.84% | 1.65 / 2.22 | 7.76 / 7.44 | 12.95 / 6.93 |
-| Llama-3.1-8B | 16.1 GB | **65.74%** | 66.39% | | 1.65 / 2.21 | 7.51 / 7.39 | 12.96 / 7.04 |
-| Qwen3-14B | 29.5 GB | **66.11%** | 66.75% | 68.17% | 3.07 / 4.05 | 13.90 / 13.47 | 23.79 / 12.75 |
-| Qwen3-14B-Base | 29.5 GB | **66.09%** | 66.75% | | 3.10 / 4.12 | 14.50 / 13.62 | 23.91 / 12.96 |
-| Qwen3.5-0.8B-Base | 1.7 GB | **66.03%** | 66.66% | | 0.25 / 0.24 | 1.11 / 1.10 | 1.24 / 0.88 |
-| Qwen3.5-4B | 9.3 GB | **65.84%** | 66.47% | | 1.00 / 1.10 | 4.27 / 4.11 | 7.40 / 3.86 |
-| Qwen3.5-4B-Base | 9.3 GB | **65.81%** | 66.47% | | 1.00 / 1.07 | 4.19 / 4.08 | 7.00 / 3.88 |
-| Qwen3.5-9B-Base | 19.3 GB | **65.70%** | 66.41% | | 1.89 / 2.02 | 9.25 / 9.15 | 14.78 / 8.06 |
+| model | size | cmx | ZipNN | DFloat11 | order-0 | cmx, 16 threads | ZipNN, 16 threads | cmx, 1 thread |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Llama-3.1-8B-Instruct | 16.1 GB | **65.21%** | 66.39% | 67.84% | 65.38% | 1.65 / 2.22 | 7.76 / 7.44 | 12.95 / 6.93 |
+| Llama-3.1-8B | 16.1 GB | **65.74%** | 66.39% | 66.57%† | 65.93% | 1.65 / 2.21 | 7.51 / 7.39 | 12.96 / 7.04 |
+| Qwen3-14B | 29.5 GB | **66.11%** | 66.75% | 68.17% | 66.57% | 3.07 / 4.05 | 13.90 / 13.47 | 23.79 / 12.75 |
+| Qwen3-14B-Base | 29.5 GB | **66.09%** | 66.75% | 67.31%† | 66.53% | 3.10 / 4.12 | 14.50 / 13.62 | 23.91 / 12.96 |
+| Qwen3.5-0.8B-Base | 1.7 GB | **66.03%** | 66.66% | 67.36%† | 66.66% | 0.25 / 0.24 | 1.11 / 1.10 | 1.24 / 0.88 |
+| Qwen3.5-4B | 9.3 GB | **65.84%** | 66.47% | 66.76%† | 66.11% | 1.00 / 1.10 | 4.27 / 4.11 | 7.40 / 3.86 |
+| Qwen3.5-4B-Base | 9.3 GB | **65.81%** | 66.47% | 66.77%† | 66.07% | 1.00 / 1.07 | 4.19 / 4.08 | 7.00 / 3.88 |
+| Qwen3.5-9B-Base | 19.3 GB | **65.70%** | 66.41% | 66.53%† | 65.86% | 1.89 / 2.02 | 9.25 / 9.15 | 14.78 / 8.06 |
+| Qwen3-30B-A3B (MoE) | 61.1 GB | **65.64%** | 66.35% | 66.34%† | 65.65% | x86 below | | |
+| Qwen3-30B-A3B-Base (MoE) | 61.1 GB | **65.53%** | 66.34% | 66.33%† | 65.51% | | | |
+| Qwen2.5-72B-Instruct | 145.4 GB | **65.69%** | 66.32% | 66.49%† | 65.82% | x86 below | | |
+| Qwen2.5-72B | 145.4 GB | **65.59%** | 66.32% | 66.49%† | 65.71% | | | |
 
-DFloat11's figures are the sizes of its published checkpoints.
+- **DFloat11:** the size of its published checkpoint (Llama-3.1-8B-Instruct, Qwen3-14B), or the computed size of
+  its format where no checkpoint is published (†). The published checkpoints are 0.9–1.3 pp larger than the computed
+  format, because they also store what the GPU decoder needs to start many threads within a tensor, so † is a lower
+  bound.
+- **order-0:** the entropy of the 16-bit values over the whole model, the limit for a coder with one fixed
+  distribution per model. bf16ref codes each 64 MiB block with its own tables, so it can go below it, and does
+  on every model except Qwen3-30B-A3B-Base (0.02 pp above), whose many small expert tensors each carry their own
+  tables.
+- **Models used during design:** Llama-3.1-8B(-Instruct) and Qwen3-14B(-Base). The Qwen3.5 models and the two
+  larger pairs were not used during design.
 
 **A fine-tuned model given its base** (`--ref`)
 
@@ -225,9 +275,95 @@ DFloat11's figures are the sizes of its published checkpoints.
 |---|---:|---:|---:|---:|---:|---:|
 | Llama-3.1-8B-Instruct, given Llama-3.1-8B | **38.41%** | 43.22% | 49.82% | 51.71% | 2.09 / 2.96 | 12.87 / 15.81 |
 | Qwen3-14B, given Qwen3-14B-Base | **43.68%** | 48.68% | 53.57% | 56.48% | 3.76 / 5.42 | 18.64 / 19.02 |
-| Qwen3.5-4B, given Qwen3.5-4B-Base | **38.82%** | 43.48% | 48.75% | 51.18% | 1.29 / 1.31 | 9.50 / 10.19 |
+| Qwen3.5-4B, given Qwen3.5-4B-Base § | **38.82%** | 43.48% | 48.75% | 51.18% | 1.29 / 1.31 | 9.50 / 10.19 |
+| Qwen3-30B-A3B, given Qwen3-30B-A3B-Base | **43.71%** | 48.81% | 53.62% | 56.59% | x86 below | |
+| Qwen2.5-72B-Instruct, given Qwen2.5-72B § | **30.37%** | 35.04% | 43.42% | 43.01% | x86 below | |
 
-FM-Delta was run single-threaded, once (66–224 s to compress, 102–343 s to decompress).
+FM-Delta was run single-threaded, once (66–224 s to compress, 102–343 s to decompress). § These fine-tunes place their
+tensors in their shards differently from their base, so every codec was given a tensor-aligned copy of the base:
+the base tensors of the same names, in the same order and at the same offsets as in each fine-tuned shard.
+
+**Speed: every codec.** Whole-model time in seconds, compress / decompress. Apple M5 Pro: median of 5 repeats.
+Both machines were shared and carried background load from other processes, so absolute times are upper bounds
+on an idle machine; the codecs ran interleaved under the same load. FM-Delta ran once, single-threaded.
+
+| Apple M5 Pro | Llama-3.1-8B-Instruct, 1 thread | 16 threads | Qwen3-14B, 1 thread | 16 threads | Qwen3.5-4B, 1 thread | 16 threads |
+|---|---:|---:|---:|---:|---:|---:|
+| cmx | **12.95 / 6.93** | **1.65 / 2.22** | **23.79 / 12.75** | **3.07 / 4.05** | **7.40 / 3.86** | **1.00 / 1.10** |
+| ZipNN | 16.01 / 10.55 | 7.76 / 7.44 | 28.09 / 19.55 | 13.90 / 13.47 | 8.64 / 5.98 | 4.27 / 4.11 |
+| cmx `--ref` | **17.99 / 12.53** | **2.09 / 2.96** | **32.54 / 22.86** | **3.76 / 5.42** | **9.83 / 6.92** | **1.29 / 1.31** |
+| ZipNN (XOR) | 24.81 / 19.69 | 12.87 / 15.81 | 40.21 / 34.83 | 18.64 / 19.02 | 17.24 / 13.49 | 9.50 / 10.19 |
+| BitX | 40.55 / 29.74 | 7.15 / 11.18 | 78.09 / 54.69 | 13.76 / 20.33 | 23.97 / 16.93 | 5.68 / 6.84 |
+| FM-Delta | 119.33 / 182.52 | | 224.20 / 342.98 | | 66.45 / 102.32 | |
+
+The same protocol on x86 (the host CPUs of a cloud GPU node: AMD EPYC 7R13, Ubuntu 24.04, gcc; the GPU was not
+used). Qwen2.5-72B-Instruct ran once.
+
+| AMD EPYC 7R13 | Qwen3-14B, 1 thread | 16 threads | Qwen3-30B-A3B, 1 thread | 16 threads | Qwen2.5-72B-Instruct, 1 thread | 16 threads |
+|---|---:|---:|---:|---:|---:|---:|
+| cmx | **74.97 / 52.86** | **13.37 / 16.03** | **158.84 / 110.18** | **27.84 / 36.29** | **376.48 / 264.16** | **70.87 / 83.62** |
+| ZipNN | 114.17 / 101.83 | 83.01 / 82.63 | 256.43 / 227.09 | 198.41 / 200.31 | 648.77 / 524.75 | 437.90 / 424.74 |
+| cmx `--ref` | **130.31 / 90.72** | **13.16 / 17.16** | **268.36 / 189.84** | **25.47 / 35.05** | **652.61 / 463.15** | **66.35 / 96.64** |
+| ZipNN (XOR) | 169.91 / 157.58 | 125.75 / 126.57 | 386.26 / 365.81 | 303.33 / 300.41 | 1032.40 / 857.04 | 714.90 / 701.81 |
+| BitX | 205.12 / 144.78 | 60.29 / 71.40 | 446.86 / 322.78 | 142.56 / 168.34 | 1183.08 / 765.28 | 362.25 / 392.10 |
+| FM-Delta | 569.89 / 670.48 | | 1199.96 / 1410.57 | | 2750.53 / 3112.25 | |
+
+cmx is the fastest codec in every column, in both directions.
+
+<details>
+<summary><b>Ablations</b>: what each part of the weights codec is worth (click to expand)</summary>
+
+Each row changes one design element; values are percentage points of the original size against cmx (lower
+is better). Slices are 1 GB from the middle of each design model; the held-out columns are whole models.
+
+**A model alone**
+
+| | change | Llama-8B-Instruct slice | Qwen3-14B slice | Llama-8B slice | Qwen3-14B-Base slice | Qwen3.5-4B | 4B-Base | 0.8B-Base | 9B-Base |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A0 | cmx (% of original) | 65.45 | 65.77 | 65.96 | 65.75 | 65.83 | 65.81 | 66.02 | 65.70 |
+| A1 | top 3 mantissa bits, fixed | +0.52 | 0.00 | 0.00 | +0.02 | 0.00 | +0.01 | +0.01 | +0.01 |
+| A2 | exponent only, 8 bits raw (the ZipNN/DFloat11 split) | +0.89 | +0.39 | +0.38 | +0.42 | +0.40 | +0.42 | +0.41 | +0.43 |
+| A3 | whole 16-bit value, 16-bit table precision | +1.61 | +1.56 | +1.52 | +1.33 | +1.39 | +1.11 | +1.08 | +1.10 |
+| A4 | one table for the file | +0.09 | +0.04 | +0.10 | +0.02 | +0.31 | +0.31 | +0.74 | +0.19 |
+| A5 | per-tensor tables, no 64 MiB split | +0.09 | +0.04 | +0.10 | +0.02 | 0.00 | 0.00 | 0.00 | +0.01 |
+| A6 | 4 MiB blocks | −0.21 | −0.01 | −0.21 | −0.01 | −0.03 | −0.03 | −0.01 | 0.00 |
+| A7 | table precision 12 bits | +0.26 | +0.33 | +0.31 | +0.25 | +0.26 | +0.20 | +0.17 | +0.20 |
+
+**Given the base**
+
+| | change | Llama slice | Qwen3 slice | Qwen3.5-4B (whole) |
+|---|---|---:|---:|---:|
+| R0 | cmx `--ref` (% of original) | 38.98 | 44.48 | 38.82 |
+| R1 | no base-exponent context | +4.16 | +4.05 | +3.80 |
+| R2 | coarser magnitude buckets (120 symbols) | +0.10 | +0.09 | +0.08 |
+| R3 | finer magnitude buckets (416 symbols) | −0.01 | 0.00 | 0.00 |
+| R4 | previous symbol as context, escape above 255 | +0.75 | +1.33 | +1.01 |
+| R5 | XOR with the base, standalone symbol | +7.78 | +6.81 | +8.87 |
+| R6 | XOR with the base, base-exponent context | +4.57 | +3.08 | +5.63 |
+| R7 | one table per context, per file | +0.02 | +0.02 | +1.65 |
+| R8 | no reference | +26.47 | +21.29 | +27.01 |
+
+**Speed of the CPU kernels** (in memory, one thread, compress / decompress in GB/s, on
+Qwen3-14B; Llama-3.1-8B-Instruct and Qwen3.5-4B are within 0.02 GB/s)
+
+| | change | alone | given the base |
+|---|---|---:|---:|
+| K0 | cmx kernels | 1.97 / 3.90 | 1.36 / 1.84 |
+| K1 | 8 interleaved states instead of 16 | 1.92 / 3.04 | 1.39 / 1.80 |
+| K2 | refill with a mask select in C | 1.97 / 3.89 | 1.36 / 1.83 |
+| K3 | refill with a C conditional (a branch) | 1.97 / 0.83 | 1.36 / 0.52 |
+| K4 | decode table with two lookups | 1.94 / 3.13 | |
+| K5 | no base-exponent context | | 1.56 / 2.47 |
+| K6 | coarser magnitude buckets | | 1.39 / 1.85 |
+| K7 | table precision 12 bits | | 1.40 / 1.84 |
+| K8 | table precision 14 bits | | 1.40 / 1.79 |
+
+**float32 (computed, not implemented in cmx).** cmx stores float32 tensors raw. On OLMo-2-1B, a float32
+extension of the same design would reach 82.90% alone (ZipNN: 83.25%) and 53.41% given the checkpoint 852 steps
+earlier (FM-Delta: 55.70%; ZipNN on the XOR: 61.05%). These are computed code lengths, not runs.
+
+</details>
+
 
 **GPU** (`--gpu`, one H100 with an AMD EPYC 7R13 host), per 3.8 GB Qwen3-14B shard, against the CPU path of
 the same host at 16 threads. The GPU archives equal the CPU's byte for byte.
@@ -239,3 +375,52 @@ the same host at 16 threads. The GPU archives equal the CPU's byte for byte.
 
 The kernels are about 100× faster than the CPU coder, but copying between host and GPU memory and about 2 s of
 CUDA start-up per process make the CPU faster for file-to-file use. That is why the CPU stays the default.
+
+**GPU against DFloat11 and ZipNN** (Qwen3-14B, the same 29,536,665,640 bytes for every codec, one H100 host;
+weights and archive in GPU memory for the GPU decoders; every decode checked against the original). These were
+measured with the kernels in `gpu/kernels.cuh`, run from a test harness before they were built into `cmx`, with
+64 KiB sub-streams (`-s 64`; the default is 256 KiB).
+
+| | size | decode | load from host memory |
+|---|---:|---:|---:|
+| DFloat11 0.5.0 (published archive, its own kernel) | 68.17% | 529 GB/s | 20.5 GB/s, measured |
+| ZipNN 0.5.4 (CPU, 192 cores; no GPU decoder released) | 66.75% | 4.0 GB/s | 3.1 GB/s, measured |
+| BFR8, 64 KiB sub-streams, alone | 66.27% | 571 GB/s | ~20 GB/s, estimated |
+| BFR8, 64 KiB sub-streams, given Qwen3-14B-Base | 43.84% | 275 GB/s | ~29 GB/s, estimated |
+| BFR7 layout on the GPU, alone | 66.11% | 4.4 GB/s | |
+
+- **Encode** on the GPU: 137 GB/s alone and 68 GB/s given the base.
+- **Load estimates:** the archive copied at the measured 14.3 GB/s host-to-device rate, plus the decode. With
+  256 KiB sub-streams (cmx's default), measured end to end: 19.6 GB/s alone and 28.6 GB/s given the base, against
+  14.3 GB/s for copying the bf16 weights themselves.
+- **Hot swap:** with the base resident on the GPU, a whole Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in
+  0.13 s.
+- **Why BFR8:** a BFR7 block is one rANS stream, which leaves a GPU about as fast as 16 CPU threads.
+- **What limits the decoder:** instructions issued per weight, not memory. With every memory access removed from a
+  decode step, it still caps at 1,123 GB/s alone and 834 GB/s given the base.
+
+**Larger models on one H100** (the same kernels and harness, 256 KiB sub-streams with 32 lanes, the default; seconds for the whole model,
+sum over shards of the best of 3; every decode checked).
+
+| model | GB | | size | vs BFR7 | GPU encode | GPU decode | copy + decode | copy of the bf16 weights |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Qwen3-1.7B | 4.1 | alone | 65.92% | +0.038 pp | 0.033 | 0.022 | 0.21 | 0.28 |
+| | | given base | 48.01% | +0.039 pp | 0.061 | 0.022 | 0.16 | |
+| Qwen3-8B | 16.4 | alone | 66.11% | +0.038 pp | 0.122 | 0.079 | 0.83 | 1.13 |
+| | | given base | 43.76% | +0.040 pp | 0.255 | 0.078 | 0.57 | |
+| Qwen3-14B | 29.5 | alone | 66.15% | +0.038 pp | 0.216 | 0.140 | 1.49 | 2.05 |
+| | | given base | 43.72% | +0.040 pp | 0.453 | 0.128 | 1.02 | |
+| Qwen3-30B-A3B (MoE) | 61.1 | alone | 65.68% | +0.037 pp | 0.476 | 0.362 | 3.17 | 4.28 |
+| | | given base | 43.75% | +0.038 pp | 0.968 | 0.444 | 2.32 | |
+| Qwen2.5-32B-Instruct | 65.5 | alone | 66.08% | +0.038 pp | 0.480 | 0.314 | 3.30 | 4.53 |
+| | | given base | 26.31% | +0.040 pp | 0.951 | 0.279 | 1.47 | |
+| Qwen2.5-72B-Instruct | 145.4 | alone | 65.72% | +0.038 pp | 1.056 | 0.678 | 7.28 | 10.04 |
+| | | given base | 30.41% | +0.040 pp | 2.128 | 0.608 | 3.66 | |
+
+Time grows in proportion to model size: on the dense models, decode runs at 189–239 GB/s and encode at
+123–138 GB/s alone and 64–69 GB/s given the base. The mixture-of-experts model decodes more slowly (169 and
+138 GB/s), because its many small expert tensors leave sub-streams partly filled. For comparison, 16 CPU threads
+decoded Qwen2.5-72B-Instruct in about 82 s.
+
+**Size cost of the sub-streams** (Qwen3-14B, against BFR7): +0.038 pp alone and +0.040 pp given the base at
+256 KiB (the default), and about +0.15 pp at 64 KiB.
