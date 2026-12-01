@@ -7,7 +7,7 @@
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/gpu-dark.png">
-    <img src="docs/img/gpu.png" width="49%" alt="Qwen3-14B on one H100: decode speed against archive size. cmx --gpu decodes at 571 GB/s at 66.27% of the original, DFloat11 at 529 GB/s at 68.17%, cmx given its base at 275 GB/s at 43.84%, and ZipNN on 192 CPU cores at 4.0 GB/s at 66.75%.">
+    <img src="docs/img/gpu.png" width="49%" alt="Qwen3-14B on one H100: decode speed against archive size. cmx --gpu decodes at 571 GB/s at 66.27% of the original with 64 KiB sub-streams (-s 64) and at 517 GB/s at 66.15% with the default layout, DFloat11 at 529 GB/s at 68.17%, cmx given its base at 275 GB/s at 43.84%, and ZipNN on 192 CPU cores at 4.0 GB/s at 66.75%.">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@ everything else, in one program.**
 On bfloat16 model weights, `cmx` writes the smallest archives of every lossless coder we compared (ZipNN,
 DFloat11, FM-Delta, BitX), on all 12 models and 5 fine-tune pairs we tested from 0.8B to 72B parameters, and it is
 also the fastest of them on the CPU, so it is both smaller and faster than each of them in every comparison. On the
-GPU it decodes faster than DFloat11, with smaller archives.
+GPU it decodes as fast as DFloat11 (up to 1.08× with `-s 64`), with smaller archives.
 
 | | cmx | prior codecs |
 |---|---:|---:|
@@ -25,15 +25,16 @@ GPU it decodes faster than DFloat11, with smaller archives.
 | **A fine-tune given its base**, 5 pairs (up to 72B), % of original | **30.37–43.71%** | 35.04–48.81% (FM-Delta) |
 | **Compression speed**, weights, 16 CPU threads | **4.2–4.9× faster** | ZipNN |
 | **Qwen2.5-72B-Instruct given its base** (145 GB), 16 x86 threads | **66 s** | 362 s (BitX) |
-| **GPU decode**, Qwen3-14B on one H100 | **571 GB/s at 66.27%** | 529 GB/s at 68.17% (DFloat11) |
+| **GPU decode**, Qwen3-14B on one H100 | **571 GB/s at 66.27%** (`-s 64`); 517 GB/s at 66.15% (default) | 529 GB/s at 68.17% (DFloat11) |
 | **Silesia** (general data), bits per byte | **1.353** | 1.476 (zpaq `-m5`), 1.829 (`xz -9e`); paq8px and precomp + cmix are smaller (1.045, 1.067) |
 
 - **Fine-tunes shrink to 30–44% of their size.** Given its base model, a fine-tune is 4.7–5.1 percentage points
-  smaller than with FM-Delta and 10–13 smaller than with the XOR coders (ZipNN, BitX), on every pair. That matters
+  smaller than with FM-Delta and 9.9–13.3 smaller than with the XOR coders (ZipNN, BitX), on every pair. That matters
   for model hubs, where most checkpoints are fine-tunes of a public base.
-- **Faster than DFloat11 on the GPU.** With 64 KiB sub-streams, the GPU kernels decode at 1.08× the speed of
-  DFloat11's own kernel, with archives 1.9 percentage points smaller. With the base resident on the GPU, a whole
-  Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in 0.13 s; DFloat11 has no given-the-base mode, and given
+- **As fast as DFloat11 on the GPU, and smaller.** With 64 KiB sub-streams (`cmx c --gpu -s 64`), the GPU kernels
+  decode at 1.08× the speed of DFloat11's own kernel, with archives 1.9 percentage points smaller; at the default
+  256 KiB layout they decode at 0.98× its speed (517 GB/s) with archives 2.0 points smaller. With the base resident
+  on the GPU, a whole Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in about 0.13 s at the measured speed; DFloat11 has no given-the-base mode, and given
   the base cmx decodes at 275 GB/s. The GPU pays off when weights stay on the GPU: for file-to-file use, the CPU
   path is faster end to end.
 - **Pareto-optimal on general data.** Averaged over the 7 benchmarks on which paq8px was also run (geometric
@@ -418,6 +419,8 @@ measured with the kernels in `gpu/kernels.cuh`, run from a test harness before t
 | ZipNN 0.5.4 (CPU, 192 cores; no GPU decoder released) | 66.75% | 4.0 GB/s | 3.1 GB/s, measured |
 | BFR8, 64 KiB sub-streams, alone | 66.27% | 571 GB/s | ~20 GB/s, estimated |
 | BFR8, 64 KiB sub-streams, given Qwen3-14B-Base | 43.84% | 275 GB/s | ~29 GB/s, estimated |
+| BFR8, 256 KiB sub-streams (the default), alone | 66.15% | 517 GB/s | 19.6 GB/s, measured with an earlier decoder |
+| BFR8, 256 KiB sub-streams (the default), given Qwen3-14B-Base | 43.72% | 238 GB/s | 28.6 GB/s, measured with an earlier decoder |
 | BFR7 layout on the GPU, alone | 66.11% | 4.4 GB/s | |
 
 - **Encode** on the GPU: 137 GB/s alone and 68 GB/s given the base.

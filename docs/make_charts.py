@@ -115,34 +115,35 @@ def pareto(theme):
 
 # ---------------------------------------------------------------- right: GPU
 def gpu(theme):
+    # Qwen3-14B, one H100, decode from GPU memory (bf16ref GPU results: gpu/v2 and gpu/v3).
+    # Default layout: 256 KiB sub-streams; -s 64: 64 KiB sub-streams (faster decode, +0.11 pp size).
     c = THEMES[theme]
     p = Plot(38, 72, 1, 2000, False, True)
-    o = frame(c, "GPU: faster than DFloat11, and smaller",
+    o = frame(c, "GPU: DFloat11's speed or faster, smaller",
               "Qwen3-14B (29.5 GB), one H100, decoding from GPU memory",
-              "cmx decodes 1.08× faster than DFloat11 with an archive 1.9 points smaller;",
-              "DFloat11 has no given-the-base mode.  Upper left is better.  github.com/scaleapi/cmx")
+              "With -s 64, cmx decodes 1.08× faster than DFloat11, with an archive 1.9 points smaller;",
+              "at the default layout, 0.98× its speed. Upper left is better.  github.com/scaleapi/cmx")
     axes(o, c, p, [40, 45, 50, 55, 60, 65, 70], [1, 10, 100, 1000],
          "archive size, % of the original bfloat16 weights", "decode speed (GB/s, log scale)",
          lambda v: f"{v:.0f}%", lambda v: f"{v:,.0f}")
-    others = [(68.17, 529, "DFloat11", "529 GB/s · 68.17%", 18, "start"),
-              (66.75, 4.0, "ZipNN, 192 CPU cores", "4.0 GB/s · 66.75%", -20, "end")]
-    for s, g, name, val, dx, a in others:
-        x, y = p.x(s), p.y(g)
-        o.append(dot(x, y, 9, c["muted"], c["surface"]))
-        xx = x + dx if a == "start" else x + dx
-        if name == "DFloat11":
-            o.append(text(x - 30, y + 44, name, 26, c["ink"], 700, anchor="middle"))
-            o.append(text(x - 30, y + 74, val, 22, c["ink2"], anchor="middle"))
-        else:
-            o.append(text(xx, y - 8, name, 26, c["ink"], 700, anchor=a))
-            o.append(text(xx, y + 22, val, 22, c["ink2"], anchor=a))
-    mine = [(66.27, 571, "cmx --gpu", "571 GB/s · 66.27%", "middle", 0, -64),
-            (43.84, 275, "cmx --gpu, given its base", "275 GB/s · 43.84%", "start", 24, 8)]
-    for s, g, name, val, a, dx, dy in mine:
-        x, y = p.x(s), p.y(g)
-        o.append(dot(x, y, 14, c["accent"], c["surface"]))
-        o.append(text(x + dx, y + dy, name, 28, c["ink"], 700, anchor=a))
-        o.append(text(x + dx, y + dy + 32, val, 22, c["ink2"], anchor=a))
+    # DFloat11 (its own kernel, published archive) and ZipNN (CPU only)
+    x, y = p.x(68.17), p.y(529)
+    o.append(dot(x, y, 9, c["muted"], c["surface"]))
+    o.append(text(x - 34, y + 50, "DFloat11", 26, c["ink"], 700))
+    o.append(text(x - 34, y + 80, "529 GB/s · 68.17%", 22, c["ink2"]))
+    x, y = p.x(66.75), p.y(4.0)
+    o.append(dot(x, y, 9, c["muted"], c["surface"]))
+    o.append(text(x - 20, y - 8, "ZipNN, 192 CPU cores", 26, c["ink"], 700, anchor="end"))
+    o.append(text(x - 20, y + 22, "4.0 GB/s · 66.75%", 22, c["ink2"], anchor="end"))
+    # cmx
+    pts = [(66.27, 571, "cmx --gpu -s 64", "571 GB/s · 66.27%", -24, -40, "end"),
+           (66.15, 517, "cmx --gpu (default)", "517 GB/s · 66.15%", -24, 50, "end"),
+           (43.84, 275, "cmx --gpu -s 64, given its base", "275 GB/s · 43.84%", -10, 64, "start")]
+    for sz, g, name, val, dx, dy, an in pts:
+        x, y = p.x(sz), p.y(g)
+        o.append(dot(x, y, 13, c["accent"], c["surface"]))
+        o.append(text(x + dx, y + dy, name, 26, c["ink"], 700, anchor=an))
+        o.append(text(x + dx, y + dy + 30, val, 22, c["ink2"], anchor=an))
     o.append("</svg>")
     return "\n".join(o)
 
