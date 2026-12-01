@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Two square README/social charts for cmx, written as SVG (stdlib only).
 Usage: python3 docs/make_charts.py OUTDIR   ->  OUTDIR/{pareto,gpu}{,-dark}.svg (PNGs: rsvg-convert -w 1080)
-Data: the AIT Pareto points of the Per-File Models paper (its Pareto figure);
+Data: the benchmark runs of the Per-File Models paper (released codec, format v4);
 GPU points from the bf16ref GPU results (Qwen3-14B, one H100)."""
 import math, sys, os
 
@@ -57,48 +57,46 @@ def axes(o, c, p, xt, yt, xlabel, ylabel, xfmt, yfmt):
 def dot(x, y, r, fill, ring):
     return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="{ring}" stroke-width="2"/>'
 
-# ---------------------------------------------------------------- left: AIT Pareto
-AIT = {  # (seconds, bits per byte, setting)
-    "zstd":   [(0.33,5.3307),(0.37,5.2484),(0.48,5.2074),(0.57,5.1875),(0.78,5.1763),(1.54,5.1659),(3.28,5.0761),(3.47,5.0759)],
-    "brotli": [(0.43,5.3288),(0.51,5.2564),(0.70,5.1562),(0.91,5.1374),(1.28,5.1334),(31.80,4.8693)],
-    "xz":     [(3.07,5.1195),(3.65,5.0824),(5.31,4.9404),(5.58,4.9404),(5.75,4.9389)],
-    "bsc":    [(2.06,4.8834),(2.47,4.8395),(3.99,4.8117)],
-    "zpaq":   [(3.15,5.8527),(4.98,5.6800),(11.01,4.8876),(24.72,4.7634),(118.37,4.6028)],
-    "paq8px": [(6173.60,4.4356),(6778.30,4.3589),(7154.10,4.1304)],
-}
-CMX = [(392.73,4.5401),(528.64,4.5397)]          # cmx, cmx --max
-FRONT = [(0.33,5.3307),(0.37,5.2484),(0.48,5.2074),(0.57,5.1875),(0.70,5.1562),(0.91,5.1374),(1.28,5.1334),
-         (2.06,4.8834),(2.47,4.8395),(3.99,4.8117),(24.72,4.7634),(118.37,4.6028),(392.73,4.5401),
-         (528.64,4.5397),(6173.60,4.4356),(6778.30,4.3589),(7154.10,4.1304)]
-# label anchor per family: (point index, dx, dy, anchor)
-AIT_LAB = {"zstd": (5, 0, -20, "middle"), "brotli": (5, 0, -22, "middle"), "xz": (4, 14, -6, "start"),
-           "bsc": (0, -14, 8, "end"), "zpaq": (0, 16, 8, "start"), "paq8px": (2, -18, 8, "end")}
+# ---------------------------------------------------------------- left: Pareto across benchmarks
+# Geometric mean over the 7 benchmarks on which paq8px was also run (Calgary, Canterbury, Canterbury large,
+# Silesia, AIT, enwik8, Kodak); every codec at its strongest setting, one thread. Size: compressed size
+# relative to gzip -9 on each benchmark. Speed: compression throughput (input MB / compression s).
+GEN = [("gzip", 100.00, 12.4881), ("bzip2", 81.03, 16.2298), ("zstd -22", 80.33, 5.2677),
+       ("xz -9e", 77.46, 4.1015), ("brotli -11", 77.81, 1.0068), ("bsc", 70.85, 23.4270),
+       ("zpaq -m5", 63.06, 0.6815), ("paq8px -11", 50.07, 0.0174)]
+CMXG = [("cmx", 58.91, 0.2188), ("cmx --max", 58.81, 0.1928)]
+# label placement: (dx, dy, anchor)
+GEN_LAB = {"gzip": (-18, 8, "end"), "bzip2": (0, -22, "middle"), "zstd -22": (8, -22, "middle"),
+           "xz -9e": (-4, 40, "middle"), "brotli -11": (0, -22, "middle"), "bsc": (0, 38, "middle"),
+           "zpaq -m5": (16, 8, "start"), "paq8px -11": (18, 8, "start")}
 
 def pareto(theme):
     c = THEMES[theme]
-    p = Plot(0.2, 12000, 4.0, 6.0, True, False)
+    p = Plot(0.008, 60, 45, 105, True, False)
     o = frame(c, "General data: Pareto-optimal",
-              "AIT corpus (38.3 MB), one thread, 32 settings of 7 codecs",
-              "cmx is on the size–time frontier in every timing round: no codec is both smaller and faster.",
-              "Lower left is better.  github.com/scaleapi/cmx")
-    axes(o, c, p, [1, 10, 100, 1000, 10000], [4.0, 4.5, 5.0, 5.5, 6.0],
-         "total time, compress + decompress (s, log scale)", "bits per byte",
-         lambda v: f"{v:,.0f}", lambda v: f"{v:.1f}")
-    pts = " ".join(f"{p.x(t):.1f},{p.y(b):.1f}" for t, b in FRONT)
-    o.append(f'<polyline points="{pts}" fill="none" stroke="{c["ink2"]}" stroke-width="2" stroke-dasharray="8 7"/>')
-    for name, ser in AIT.items():
-        pts = " ".join(f"{p.x(t):.1f},{p.y(b):.1f}" for t, b in ser)
-        o.append(f'<polyline points="{pts}" fill="none" stroke="{c["muted"]}" stroke-width="2" stroke-opacity="0.55"/>')
-        for t, b in ser:
-            o.append(dot(p.x(t), p.y(b), 6, c["muted"], c["surface"]))
-        i, dx, dy, a = AIT_LAB[name]
-        t, b = ser[i]
-        o.append(text(p.x(t) + dx, p.y(b) + dy, name, 24, c["ink2"], anchor=a))
-    for t, b in CMX:
-        o.append(dot(p.x(t), p.y(b), 13, c["accent"], c["surface"]))
-    o.append(text(p.x(CMX[0][0]) - 4, p.y(CMX[0][1]) - 34, "cmx", 34, c["ink"], 700, anchor="middle"))
-    o.append(text(p.x(CMX[0][0]) - 4, p.y(CMX[0][1]) + 52, "4.54 bits/byte", 22, c["ink2"], anchor="middle"))
-    o.append(text(R - 4, p.y(5.92), "dashed: Pareto frontier", 21, c["muted"], anchor="end"))
+              "Average of 7 benchmarks (text, binaries, images), one thread",
+              "paq8px is 15% smaller but 13× slower; zpaq is 3× faster but 7% larger.",
+              "Geometric mean, strongest setting of each codec. Lower right is better.  github.com/scaleapi/cmx")
+    axes(o, c, p, [0.01, 0.1, 1, 10], [50, 60, 70, 80, 90, 100],
+         "compression speed (MB/s, log scale)", "compressed size, % of gzip -9",
+         lambda v: f"{v:g}", lambda v: f"{v:.0f}%")
+    pts = sorted([(sp, sz) for _, sz, sp in GEN + CMXG], key=lambda t: t[0])
+    front, best = [], 1e9
+    for sp, sz in sorted(pts, key=lambda t: -t[0]):      # from fastest: keep each new size minimum
+        if sz < best: front.append((sp, sz)); best = sz
+    pl = " ".join(f"{p.x(sp):.1f},{p.y(sz):.1f}" for sp, sz in front)
+    o.append(f'<polyline points="{pl}" fill="none" stroke="{c["ink2"]}" stroke-width="2" stroke-dasharray="8 7"/>')
+    for name, sz, sp in GEN:
+        x, y = p.x(sp), p.y(sz)
+        o.append(dot(x, y, 9, c["muted"], c["surface"]))
+        dx, dy, a = GEN_LAB[name]
+        o.append(text(x + dx, y + dy, name, 24, c["ink2"], anchor=a))
+    for name, sz, sp in CMXG:
+        o.append(dot(p.x(sp), p.y(sz), 14, c["accent"], c["surface"]))
+    x, y = p.x(CMXG[0][2]), p.y(CMXG[0][1])
+    o.append(text(x + 6, y - 34, "cmx", 34, c["ink"], 700, anchor="middle"))
+    o.append(text(x + 6, y + 50, "58.9% of gzip", 22, c["ink2"], anchor="middle"))
+    o.append(text(R - 4, p.y(48), "dashed: Pareto frontier", 21, c["muted"], anchor="end"))
     o.append("</svg>")
     return "\n".join(o)
 

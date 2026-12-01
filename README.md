@@ -3,7 +3,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/pareto-dark.png">
-    <img src="docs/img/pareto.png" width="49%" alt="General data on the AIT corpus: bits per byte against total single-threaded time for 32 settings of 7 codecs. cmx (4.54 bits per byte) lies on the Pareto frontier between zpaq and paq8px.">
+    <img src="docs/img/pareto.png" width="49%" alt="General data, averaged over 7 benchmarks: compressed size relative to gzip -9 against compression speed, one thread, strongest setting of each codec. cmx (58.9% of gzip at 0.22 MB/s) lies on the Pareto frontier between zpaq -m5 (63.1%, 0.68 MB/s) and paq8px -11 (50.1%, 0.017 MB/s).">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/gpu-dark.png">
@@ -36,10 +36,10 @@ GPU it decodes faster than DFloat11, with smaller archives.
   Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in 0.13 s; DFloat11 has no given-the-base mode, and given
   the base cmx decodes at 275 GB/s. The GPU pays off when weights stay on the GPU: for file-to-file use, the CPU
   path is faster end to end.
-- **Pareto-optimal on general data.** On Silesia and the AIT corpus, timed single-threaded against about 30
-  settings of seven codecs, the text codec is on the size–time Pareto frontier in every round: no setting we timed
-  is both smaller and faster. It sits between zpaq `-m5` (cmx is 8.4% smaller on Silesia, at 3× its time) and
-  paq8px (smaller, much slower). On ten benchmarks (text, binaries, images, speech), it is smaller than gzip, bzip2, zstd, xz,
+- **Pareto-optimal on general data.** Averaged over the 7 benchmarks on which paq8px was also run (geometric
+  mean, strongest setting of each codec, one thread), no codec is both smaller and faster than cmx: paq8px is 15%
+  smaller but 13× slower, and zpaq `-m5` is 3× faster but 7% larger. On Silesia and the AIT corpus, timed against
+  about 30 settings of seven codecs, cmx is on the size–time frontier in every timing round. On ten benchmarks (text, binaries, images, speech), it is smaller than gzip, bzip2, zstd, xz,
   brotli, bsc and zpaq on every one. Among general-purpose codecs, only paq8px and cmix,
   which are much slower, compress smaller; on images and speech, JPEG XL and FLAC also do.
 - **One program.** `cmx c` picks the codec from the input and `cmx d` from the archive. The CPU is the default;
