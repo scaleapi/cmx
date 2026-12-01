@@ -3,7 +3,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/pareto-dark.png">
-    <img src="docs/img/pareto.png" width="49%" alt="General data, averaged over 7 benchmarks: compressed size relative to gzip -9 against compression speed, one thread, strongest setting of each codec. cmx (58.9% of gzip at 0.22 MB/s) lies on the Pareto frontier between zpaq -m5 (63.1%, 0.68 MB/s) and paq8px -11 (50.1%, 0.017 MB/s).">
+    <img src="docs/img/pareto.png" width="49%" alt="General data, averaged over 7 benchmarks: compressed size relative to gzip -9 against the time to compress 1 GB, one thread, strongest setting of each codec. cmx (58.9% of gzip, 1.3 hours per GB) lies on the Pareto frontier between zpaq -m5 (63.1%, 24 minutes per GB) and paq8px -11 (50.1%, 16 hours per GB); cmx is 13 times faster than paq8px.">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/gpu-dark.png">

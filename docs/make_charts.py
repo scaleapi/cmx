@@ -66,37 +66,50 @@ GEN = [("gzip", 100.00, 12.4881), ("bzip2", 81.03, 16.2298), ("zstd -22", 80.33,
        ("zpaq -m5", 63.06, 0.6815), ("paq8px -11", 50.07, 0.0174)]
 CMXG = [("cmx", 58.91, 0.2188), ("cmx --max", 58.81, 0.1928)]
 # label placement: (dx, dy, anchor)
-GEN_LAB = {"gzip": (-18, 8, "end"), "bzip2": (0, -22, "middle"), "zstd -22": (8, -22, "middle"),
-           "xz -9e": (-4, 40, "middle"), "brotli -11": (0, -22, "middle"), "bsc": (0, 38, "middle"),
-           "zpaq -m5": (16, 8, "start"), "paq8px -11": (18, 8, "start")}
+GEN_LAB = {"gzip": (18, 8, "start"), "bzip2": (0, -22, "middle"), "zstd -22": (-6, -22, "middle"),
+           "xz -9e": (6, 40, "middle"), "brotli -11": (0, -22, "middle"), "bsc": (0, 40, "middle"),
+           "zpaq -m5": (0, -50, "middle"), "paq8px -11": (-20, -26, "start")}
+
+def hms(sec):
+    if sec < 60: return f"{sec:.0f} s"
+    if sec < 3600: return f"{sec/60:.0f} min"
+    return f"{sec/3600:.1f} h" if sec < 36000 else f"{sec/3600:.0f} h"
 
 def pareto(theme):
     c = THEMES[theme]
-    p = Plot(0.008, 60, 45, 105, True, False)
+    sec = lambda mbs: 1000.0 / mbs                      # seconds to compress 1 GB
+    p = Plot(20, 200000, 36, 105, True, False)
     o = frame(c, "General data: Pareto-optimal",
               "Average of 7 benchmarks (text, binaries, images), one thread",
               "paq8px is 15% smaller but 13× slower; zpaq is 3× faster but 7% larger.",
-              "Geometric mean, strongest setting of each codec. Lower right is better.  github.com/scaleapi/cmx")
-    axes(o, c, p, [0.01, 0.1, 1, 10], [50, 60, 70, 80, 90, 100],
-         "compression speed (MB/s, log scale)", "compressed size, % of gzip -9",
-         lambda v: f"{v:g}", lambda v: f"{v:.0f}%")
-    pts = sorted([(sp, sz) for _, sz, sp in GEN + CMXG], key=lambda t: t[0])
+              "Geometric mean, strongest setting of each codec. Lower left is better.  github.com/scaleapi/cmx")
+    axes(o, c, p, [60, 600, 3600, 36000], [40, 50, 60, 70, 80, 90, 100],
+         "time to compress 1 GB (log scale)", "compressed size, % of gzip -9",
+         lambda v: {60: "1 min", 600: "10 min", 3600: "1 hour", 36000: "10 hours"}[v], lambda v: f"{v:.0f}%")
     front, best = [], 1e9
-    for sp, sz in sorted(pts, key=lambda t: -t[0]):      # from fastest: keep each new size minimum
-        if sz < best: front.append((sp, sz)); best = sz
-    pl = " ".join(f"{p.x(sp):.1f},{p.y(sz):.1f}" for sp, sz in front)
+    for t, sz in sorted([(sec(sp), sz) for _, sz, sp in GEN + CMXG]):
+        if sz < best: front.append((t, sz)); best = sz
+    pl = " ".join(f"{p.x(t):.1f},{p.y(sz):.1f}" for t, sz in front)
     o.append(f'<polyline points="{pl}" fill="none" stroke="{c["ink2"]}" stroke-width="2" stroke-dasharray="8 7"/>')
     for name, sz, sp in GEN:
-        x, y = p.x(sp), p.y(sz)
+        x, y = p.x(sec(sp)), p.y(sz)
         o.append(dot(x, y, 9, c["muted"], c["surface"]))
-        dx, dy, a = GEN_LAB[name]
-        o.append(text(x + dx, y + dy, name, 24, c["ink2"], anchor=a))
+        dx, dy, an = GEN_LAB[name]
+        o.append(text(x + dx, y + dy, name, 24, c["ink2"], anchor=an))
     for name, sz, sp in CMXG:
-        o.append(dot(p.x(sp), p.y(sz), 14, c["accent"], c["surface"]))
-    x, y = p.x(CMXG[0][2]), p.y(CMXG[0][1])
-    o.append(text(x + 6, y - 34, "cmx", 34, c["ink"], 700, anchor="middle"))
-    o.append(text(x + 6, y + 50, "58.9% of gzip", 22, c["ink2"], anchor="middle"))
-    o.append(text(R - 4, p.y(48), "dashed: Pareto frontier", 21, c["muted"], anchor="end"))
+        o.append(dot(p.x(sec(sp)), p.y(sz), 14, c["accent"], c["surface"]))
+    cx, cy = p.x(sec(CMXG[0][2])), p.y(CMXG[0][1])
+    o.append(text(cx, cy - 34, "cmx", 34, c["ink"], 700, anchor="middle"))
+    # the gap to paq8px, drawn as a bracket under both points
+    px_, py_ = p.x(sec(GEN[7][2])), p.y(GEN[7][1])
+    yb = p.y(41.5)
+    o.append(f'<path d="M{cx:.1f},{yb-14:.1f} V{yb:.1f} H{px_:.1f} V{yb-14:.1f}" fill="none" stroke="{c["ink2"]}" stroke-width="2"/>')
+    o.append(text((cx + px_) / 2, yb + 36, "cmx is 13× faster", 28, c["ink"], 700, anchor="middle"))
+    o.append(text(cx, cy + 50, f"{hms(sec(CMXG[0][2]))} per GB", 22, c["ink2"], anchor="middle"))
+    o.append(text(px_, py_ + 40, f"{hms(sec(GEN[7][2]))} per GB", 22, c["ink2"], anchor="middle"))
+    zx, zy = p.x(sec(GEN[6][2])), p.y(GEN[6][1])
+    o.append(text(zx, zy - 22, f"{hms(sec(GEN[6][2]))} per GB", 22, c["ink2"], anchor="middle"))
+    o.append(text(L + 8, p.y(103), "dashed: Pareto frontier", 21, c["muted"]))
     o.append("</svg>")
     return "\n".join(o)
 
