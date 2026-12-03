@@ -166,6 +166,55 @@ things:
 - archives the GPU path cannot decode are refused;
 - damaged archives fail with an error.
 
+## Running a model from its compressed weights (GPU)
+
+`python/cmx_torch.py` runs a transformers causal LM whose weights stay compressed in GPU memory, as DFloat11
+does. The archives are loaded onto the GPU once. A forward pre-hook on each transformer layer decodes that
+layer's weights, bit for bit, just before the layer runs, into one buffer that all layers share. The layer's
+parameters are fixed views into that buffer, so a hook only launches the decode kernel. The embedding and the
+output head are decoded the same way, and small tensors (norms) are decoded once. A fine-tune compressed given
+its base decodes given the base's bytes in GPU memory. The per-block hooks and the shared buffer follow
+[DFloat11](https://github.com/LeanModels/DFloat11).
+
+```sh
+make CUDA=1 cmx libcmxgpu.so
+for f in MODEL/*.safetensors; do ./cmx c "$f" "ARC/$(basename "$f" .safetensors).cmx" -s 64; done
+```
+```python
+import glob, cmx_torch                             # python/; finds libcmxgpu.so next to it or one directory up
+model = cmx_torch.load_model("MODEL", sorted(glob.glob("ARC/*.cmx")))     # config and tokenizer from MODEL
+model.generate(...)
+```
+
+`cmx_gpu.h` is the C interface underneath: prepare a group of an archive's coded segments once, then decode it
+into GPU memory with one launch on a given CUDA stream. `tests/torch_emu.py` runs the Python side on the CPU
+emulator (`make cmx libcmxgpu_emu.so`; needs torch and transformers). It uses tiny Qwen3 models: tied and untied
+embeddings, one and several shards, and a fine-tune given its base. Weights, logits and greedy generations must
+equal those of the original model.
+
+**Qwen3-14B on one H100** (`bench/infer_bench.py`, transformers 4.57.1, greedy `generate`, 128-token prompts,
+128 new tokens, as DFloat11's `inference.py` measures it; results in `bench/results/qwen3-14b-h100/`). Every
+mode gives logits identical to the original model's, and the same generations.
+
+| | file size | GPU memory, weights | peak, batch 1 / 64 | tokens/s, batch 1 | 4 | 16 | 64 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| bfloat16 (transformers) | 100% | 29.54 GB | 29.70 / 32.54 GB | 12.2 | 49.1 | 195.3 | 753.2 |
+| DFloat11 | 68.17% | 20.19 GB, and its 1.56 GB buffer at the first forward | 21.91 / 24.75 GB | 9.4 | 36.8 | 144.4 | 552.6 |
+| **cmx `-s 64`** | **66.27%** | **21.13 GB**, buffer included | **21.29 / 24.13 GB** | 9.2 | 35.8 | 141.0 | 538.7 |
+| cmx, default layout | 66.15% | 21.10 GB | 21.26 / 24.10 GB | 7.2 | 28.1 | 111.2 | 428.9 |
+| cmx, default layout, 2 layers per decode | 66.15% | 21.10 GB | 21.26 / 24.10 GB | 8.1 | 31.9 | 125.9 | 483.2 |
+
+- **Against DFloat11:** with `-s 64`, cmx uses 0.6 GB less GPU memory at its peak and runs within 3% of its
+  speed.
+- **Decoding every layer once**, the decode work of one forward pass, takes 59 ms with `-s 64` (499 GB/s) and
+  90 ms with the default 256 KiB sub-streams (329 GB/s). One layer (0.66 GB) cut into 256 KiB sub-streams
+  gives too few warps to fill the GPU, so compress models meant for this with `-s 64`.
+- **When it pays off:** when memory is what limits you: a model, a context or a batch that would not fit
+  otherwise. Here plain `generate` takes 82 ms per step at batch 1, most of it host-side launch overhead (the
+  H100 reads 29.5 GB of weights in about 9 ms), so part of the decode overlaps it. With a runtime that removes
+  that overhead (CUDA graphs, a serving engine), the decode would dominate each step. That holds for DFloat11
+  too.
+
 ## Text-codec settings (environment variables, read when compressing)
 
 `-t` and `--max` set the first two.
