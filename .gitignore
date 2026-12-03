@@ -41,3 +41,4 @@ tmp
 cmx
 cmx_emu
 .buildmode
+*.so

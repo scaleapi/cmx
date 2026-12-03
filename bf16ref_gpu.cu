@@ -29,6 +29,8 @@ struct GpuError : std::runtime_error { using std::runtime_error::runtime_error; 
 int g_hthreads = 1;    /* host threads for the copies between the staging buffers and host memory (bfr_gpu_threads) */
 
 #ifdef BFR_GPU_EMU
+typedef void *cudaStream_t;
+cudaStream_t g_stream = nullptr;
 void *dalloc(size_t n) { void *p = calloc(n + 16, 1); if (!p) throw GpuError("out of host memory (emulator)"); return p; }
 void dfree(void *p) { free(p); }
 void h2d(void *d, const void *h, size_t n) { if (n) memcpy(d, h, n); }
@@ -39,6 +41,7 @@ void d2h_big(void *h, const void *d, size_t n) { d2h(h, d, n); }
 void h2d_big(void *d, const void *h, size_t n) { h2d(d, h, n); }
 #define LAUNCH(k, grid, block, smem, ...) do { if (grid) emu_run(k, (unsigned)(grid), (unsigned)(block), (size_t)(smem), __VA_ARGS__); } while (0)
 #else
+cudaStream_t g_stream = 0;      /* the stream kernels are launched on (cmxg_decode's; the default stream otherwise) */
 void ck(cudaError_t e, const char *what) { if (e != cudaSuccess) throw GpuError(std::string(what) + ": " + cudaGetErrorString(e)); }
 void *dalloc(size_t n) { void *p = nullptr; ck(cudaMalloc(&p, n + 16), "cudaMalloc"); ck(cudaMemset(p, 0, 16), "cudaMemset"); return p; }
 void dfree(void *p) { if (p) cudaFree(p); }
@@ -91,7 +94,7 @@ void h2d_big(void *d, const void *h, size_t n) {
 }
 #define LAUNCH(k, grid, block, smem, ...) do { if (grid) {                                                     \
         if ((size_t)(smem) > 48 * 1024) ck(cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)(smem)), #k); \
-        k<<<(unsigned)(grid), (unsigned)(block), (size_t)(smem)>>>(__VA_ARGS__); ck(cudaGetLastError(), #k); } } while (0)
+        k<<<(unsigned)(grid), (unsigned)(block), (size_t)(smem), g_stream>>>(__VA_ARGS__); ck(cudaGetLastError(), #k); } } while (0)
 #endif
 
 /* device array, freed with its owner */
@@ -234,37 +237,56 @@ void encode_kind(int kind, const u16 *t16, const u16 *b16, const V64 &n, const V
     arc.reset(new u8[total + 1]); d2h_big(arc.get(), d_arc.p, total);     /* not zero-filled: every byte is copied */
 }
 
-/* decodes the blocks of one kind (block b at aoff[b], alen[b] bytes of arc) into out16 (u16 index out[b]) */
-void decode_kind(int kind, const u8 *arc, u64 arclen, const V64 &aoff, const V64 &alen, const V64 &n, const V64 &out, const V64 &bin,
-                 u64 SW, const u16 *b16, u64 b16bytes, u16 *out16) {
-    Layout lay(n, out, bin, out, SW, DWARPS * (32 / L));
-    size_t nb = lay.nb, ns = lay.ns; const int T = 256;
-    DA<u64> offs(aoff), lens(alen), d_wb(ns), d_we(ns), d_out(ns), d_raw(ns), d_base(ns); DA<u32> d_m(ns), err(1, true);
-    if (kind == 1) {
-        DA<u32> t1(nb * PTOT), t2(nb * NSA); DA<u16> rawmap(nb * 32);
-        LAUNCH(parse_alone3, nb, T, 0, arc, offs.p, lens.p, lay.b_n.p, lay.b_out.p, lay.d_sub0.p, SW, t1.p, t2.p, rawmap.p,
-               d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, err.p);
-        stage("  parse alone");
+/* The decoding of the blocks of one kind (block b at aoff[b], alen[b] bytes of arc, decoded to u16 index out[b] of the
+ * output), parsed once: prepare() runs the parse kernels and checks them, run() launches the decode kernel into an
+ * output buffer and does not wait.  arc (arclen readable bytes) and b16 must stay valid while the plan is used. */
+struct DecPlan {
+    int kind; const u8 *arc; u64 arclen; const u16 *b16; u64 b16bytes;
+    Layout lay;
+    DA<u64> offs, lens, d_wb, d_we, d_out, d_raw, d_base; DA<u32> d_m, err;
+    DA<u32> t1, t2; DA<u16> rawmap;                         /* alone */
+    DA<u64> tsz, tofs; DA<u32> tnt; DA<u8> tab;             /* given the reference */
+    DecPlan(int kind_, const u8 *arc_, u64 arclen_, const V64 &aoff, const V64 &alen, const V64 &n, const V64 &out, const V64 &bin,
+            u64 SW, const u16 *b16_, u64 b16bytes_)
+        : kind(kind_), arc(arc_), arclen(arclen_), b16(b16_), b16bytes(b16bytes_), lay(n, out, bin, out, SW, DWARPS * (32 / L)),
+          offs(aoff), lens(alen), d_wb(lay.ns), d_we(lay.ns), d_out(lay.ns), d_raw(lay.ns), d_base(lay.ns), d_m(lay.ns), err(1, true) {
+        size_t nb = lay.nb; const int T = 256;
+        if (kind == 1) {
+            t1 = DA<u32>(nb * PTOT); t2 = DA<u32>(nb * NSA); rawmap = DA<u16>(nb * 32);
+            LAUNCH(parse_alone3, nb, T, 0, arc, offs.p, lens.p, lay.b_n.p, lay.b_out.p, lay.d_sub0.p, SW, t1.p, t2.p, rawmap.p,
+                   d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, err.p);
+            stage("  parse alone");
+        } else {
+            tsz = DA<u64>(nb); tnt = DA<u32>(nb);
+            LAUNCH(size_ref3, (nb + 63) / 64, 64, 0, arc, offs.p, lens.p, (u32)nb, tsz.p, tnt.p, err.p);
+            if (err.get()[0]) throw GpuError("corrupt archive (GPU parse)");
+            V64 sz = tsz.get(), tofs_h = excl(sz); u64 ttot = nb ? tofs_h[nb - 1] + sz[nb - 1] : 0;
+            tofs = DA<u64>(tofs_h); tab = DA<u8>(ttot + 16, true);
+            LAUNCH(parse_ref3, nb, T, 0, arc, offs.p, lens.p, lay.b_n.p, lay.b_out.p, lay.b_base.p, lay.d_sub0.p, SW, (int)L, tab.p, tofs.p, tsz.p, tnt.p,
+                   d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, d_base.p, err.p);
+            stage("  parse given ref");
+        }
         /* a rejected block leaves its sub-stream fields unset: stop before the decoder uses them */
         if (err.get()[0]) throw GpuError("corrupt archive (GPU parse)");
-        LAUNCH(dec3_alone, lay.nit, DWARPS * 32, PTOT * 4 + NSA * 4 + 64 + DWARPS * 2 * 1024, arc, arclen, lay.it_blk.p, lay.it_s0.p, lay.it_cnt.p,
-               t1.p, t2.p, rawmap.p, d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, out16, err.p);
-        dsync(); stage("  dec3_alone kernel");
-    } else {
-        DA<u64> tsz(nb); DA<u32> tnt(nb);
-        LAUNCH(size_ref3, (nb + 63) / 64, 64, 0, arc, offs.p, lens.p, (u32)nb, tsz.p, tnt.p, err.p);
-        if (err.get()[0]) throw GpuError("corrupt archive (GPU parse)");
-        V64 tofs_h = excl(tsz.get()); u64 ttot = nb ? tofs_h[nb - 1] + tsz.get()[nb - 1] : 0;
-        DA<u64> tofs(tofs_h); DA<u8> tab(ttot + 16, true);
-        LAUNCH(parse_ref3, nb, T, 0, arc, offs.p, lens.p, lay.b_n.p, lay.b_out.p, lay.b_base.p, lay.d_sub0.p, SW, (int)L, tab.p, tofs.p, tsz.p, tnt.p,
-               d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, d_base.p, err.p);
-        stage("  parse given ref");
-        if (err.get()[0]) throw GpuError("corrupt archive (GPU parse)");
-        LAUNCH(dec3_ref, lay.nit, DWARPS * 32, SMT + DWARPS * 3 * 1024, arc, arclen, lay.it_blk.p, lay.it_s0.p, lay.it_cnt.p, tab.p, tofs.p, tsz.p, tnt.p,
-               SMT, b16, b16bytes, d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, d_base.p, out16, err.p);
-        dsync(); stage("  dec3_ref kernel");
     }
-    if (err.get()[0]) throw GpuError("corrupt archive (GPU decode, error bits " + std::to_string(err.get()[0]) + ")");
+    void run(u16 *out16) {
+        if (kind == 1)
+            LAUNCH(dec3_alone, lay.nit, DWARPS * 32, PTOT * 4 + NSA * 4 + 64 + DWARPS * 2 * 1024, arc, arclen, lay.it_blk.p, lay.it_s0.p, lay.it_cnt.p,
+                   t1.p, t2.p, rawmap.p, d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, out16, err.p);
+        else
+            LAUNCH(dec3_ref, lay.nit, DWARPS * 32, SMT + DWARPS * 3 * 1024, arc, arclen, lay.it_blk.p, lay.it_s0.p, lay.it_cnt.p, tab.p, tofs.p, tsz.p, tnt.p,
+                   SMT, b16, b16bytes, d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, d_base.p, out16, err.p);
+    }
+    u32 errors() { dsync(); return err.get()[0]; }
+};
+
+/* decodes the blocks of one kind into out16 and checks them */
+void decode_kind(int kind, const u8 *arc, u64 arclen, const V64 &aoff, const V64 &alen, const V64 &n, const V64 &out, const V64 &bin,
+                 u64 SW, const u16 *b16, u64 b16bytes, u16 *out16) {
+    DecPlan P(kind, arc, arclen, aoff, alen, n, out, bin, SW, b16, b16bytes);
+    P.run(out16);
+    u32 e = P.errors(); stage(kind == 1 ? "  dec3_alone kernel" : "  dec3_ref kernel");
+    if (e) throw GpuError("corrupt archive (GPU decode, error bits " + std::to_string(e) + ")");
 }
 }  // namespace
 
@@ -325,4 +347,45 @@ int bfr_gpu_decode(const uint8_t *arc, size_t alen, const uint8_t *ref, size_t r
         return 0;
     } catch (const std::exception &e) { snprintf(msg, msglen, "%s", e.what()); return 1; }
 }
+}
+
+/* ---------------- decoding into GPU memory, for running a model from its compressed weights (see cmx_gpu.h) ---------------- */
+struct cmxg_group { std::unique_ptr<DecPlan> p[2]; };
+extern "C" {
+#include "cmx_gpu.h"
+
+int cmxg_prepare(const void *arc, size_t alen, const void *ref, size_t rlen, uint64_t sw, size_t nseg, const int *kind, const uint64_t *len,
+                 const uint64_t *dof, const uint64_t *roff, const uint64_t *ain, const uint64_t *ainlen, cmxg_group **group, char *msg, size_t msglen) {
+    *group = nullptr;
+    try {
+        std::unique_ptr<cmxg_group> g(new cmxg_group);
+        for (int k = 1; k <= 2; k++) {
+            V64 n, o, bin, ao, al;
+            for (size_t i = 0; i < nseg; i++) {
+                if (kind[i] != 1 && kind[i] != 2) throw GpuError("a segment kind other than 1 (alone) or 2 (given the reference)");
+                if (kind[i] != k) continue;
+                if ((dof[i] | len[i] | roff[i]) & 1) throw GpuError("a bfloat16 segment at an odd offset");
+                if (ain[i] > alen || ainlen[i] > alen - ain[i]) throw GpuError("a coded block outside the archive");
+                if (k == 2 && (!ref || roff[i] > rlen || len[i] > rlen - roff[i])) throw GpuError("a segment's reference range outside the reference");
+                n.push_back(len[i] / 2); o.push_back(dof[i] / 2); bin.push_back(roff[i] / 2); ao.push_back(ain[i]); al.push_back(ainlen[i]);
+            }
+            if (n.empty()) continue;
+            g->p[k - 1].reset(new DecPlan(k, (const u8 *)arc, alen + 16, ao, al, n, o, bin, sw, (const u16 *)ref, ref ? rlen + 16 : 0));
+        }
+        *group = g.release();
+        return 0;
+    } catch (const std::exception &e) { snprintf(msg, msglen, "%s", e.what()); return 1; }
+}
+int cmxg_decode(cmxg_group *g, void *dst, void *stream, char *msg, size_t msglen) {
+    try {
+        g_stream = (cudaStream_t)stream;
+        for (auto &p : g->p) if (p) p->run((u16 *)dst);
+        g_stream = 0;
+        return 0;
+    } catch (const std::exception &e) { g_stream = 0; snprintf(msg, msglen, "%s", e.what()); return 1; }
+}
+unsigned cmxg_errors(cmxg_group *g) {
+    try { unsigned e = 0; for (auto &p : g->p) if (p) e |= p->errors(); return e; } catch (const std::exception &) { return ~0u; }
+}
+void cmxg_free(cmxg_group *g) { delete g; }
 }
