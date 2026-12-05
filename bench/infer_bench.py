@@ -19,21 +19,28 @@ import torch
 ap = argparse.ArgumentParser()
 ap.add_argument("--mode", choices=("plain", "cmx", "df11"), required=True)
 ap.add_argument("--model", required=True); ap.add_argument("--arc"); ap.add_argument("--df11")
-ap.add_argument("--group-layers", type=int, default=1)
+ap.add_argument("--group-layers", type=int, default=1); ap.add_argument("--prefetch", choices=("fast", "compact"))
 ap.add_argument("--batches", default="1,4,16,64"); ap.add_argument("--prompt-len", type=int, default=128)
 ap.add_argument("--new-tokens", type=int, default=128); ap.add_argument("--reps", type=int, default=20)
+ap.add_argument("--timed-reps", type=int, default=3)
 ap.add_argument("--out", required=True); ap.add_argument("--label", default=None)
 ap.add_argument("--device", default="cuda")                 # cpu: a smoke test with the emulator library
+ap.add_argument("--gpus", type=int, default=1)              # spread the model over this many GPUs
+ap.add_argument("--plain-load", choices=("to", "device_map", "bytes"), default="to")   # plain: how transformers' model is put on the GPU
 ap.add_argument("--no-tokenizer", action="store_true")     # the greedy generation from token ids (a model directory without one)
 a = ap.parse_args()
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "python"))
 dev = torch.device(a.device); CUDA = dev.type == "cuda"
 res = {"mode": a.mode, "label": a.label or a.mode, "gpu": torch.cuda.get_device_name(0) if CUDA else "cpu", "torch": torch.__version__}
 def sync():
-    if CUDA: torch.cuda.synchronize()
+    if CUDA:
+        for i in range(torch.cuda.device_count()): torch.cuda.synchronize(i)
 def reset_peak():
-    if CUDA: torch.cuda.reset_peak_memory_stats()
-def mem(peak=False): return (torch.cuda.max_memory_allocated() if peak else torch.cuda.memory_allocated()) if CUDA else 0
+    if CUDA:
+        for i in range(torch.cuda.device_count()): torch.cuda.reset_peak_memory_stats(i)
+def mem(peak=False):                                        # summed over the GPUs
+    if not CUDA: return 0
+    return sum((torch.cuda.max_memory_allocated(i) if peak else torch.cuda.memory_allocated(i)) for i in range(torch.cuda.device_count()))
 class Timer:                                                # CUDA events on the GPU, the wall clock on the CPU
     def __init__(self): self.e = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)) if CUDA else None
     def start(self):
@@ -53,25 +60,34 @@ res["orig_safetensors_bytes"] = orig_bytes
 
 sync(); reset_peak(); t0 = time.time()
 if a.mode == "plain":
-    kw = {"dtype": torch.bfloat16}
-    try: import accelerate; kw["device_map"] = a.device         # straight to the GPU; without accelerate, load then move
-    except ImportError: pass
-    try: model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
-    except TypeError: kw["torch_dtype"] = kw.pop("dtype"); model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
-    model = model.to(dev)
+    # "to": loaded on the host, then moved (no hooks); "device_map": accelerate places it (and, with several GPUs,
+    # moves the activations with its hooks); "bytes": built like cmx's models, parameters as views of the files' bytes
+    res["plain_load"] = a.plain_load if a.gpus == 1 else "device_map"
+    if a.plain_load == "bytes" and a.gpus == 1:
+        import cmx_torch
+        model = cmx_torch.load_plain(a.model, {f: cmx_torch.upload_file(f, dev) for f in sorted(glob.glob(os.path.join(a.model, "*.safetensors")))}, dev)
+    else:
+        kw = {"dtype": torch.bfloat16}
+        if a.gpus > 1 or a.plain_load == "device_map": kw["device_map"] = a.device if a.gpus == 1 else "auto"
+        try: model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
+        except TypeError: kw["torch_dtype"] = kw.pop("dtype"); model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
+        if "device_map" not in kw: model = model.to(dev)
 elif a.mode == "cmx":
     import cmx_torch
     arcs = sorted(glob.glob(os.path.join(a.arc, "*.cmx")))
-    model = cmx_torch.load_model(a.model, arcs, device=dev, group_layers=a.group_layers)
-    res.update(archive_bytes=sum(os.path.getsize(f) for f in arcs), group_layers=a.group_layers,
-               shared_buffer_bytes=model.cmx.buf.numel(), groups=len(model.cmx.groups))
+    model = cmx_torch.load_model(a.model, arcs, device=dev, group_layers=a.group_layers, prefetch=a.prefetch or False,
+                                 device_map=[f"cuda:{i}" for i in range(a.gpus)] if a.gpus > 1 else None)
+    res.update(archive_bytes=sum(os.path.getsize(f) for f in arcs), group_layers=a.group_layers, prefetch=a.prefetch if model.cmx.mode == "prefetch" else None, decoded_ahead=sum(getattr(model.cmx, "ahead", [])),
+               shared_buffer_bytes=sum(b.numel() for b in model.cmx.bufs.values()), buffers=len(model.cmx.bufs), groups=len(model.cmx.groups))
     res["archive_pct"] = 100 * res["archive_bytes"] / orig_bytes
 else:
     from dfloat11 import DFloat11Model
-    model = DFloat11Model.from_pretrained(a.df11, device=a.device)
+    model = DFloat11Model.from_pretrained(a.df11, device=a.device) if a.gpus == 1 else DFloat11Model.from_pretrained(a.df11, device_map="auto")
     res["df11_bytes"] = sum(os.path.getsize(f) for f in glob.glob(os.path.join(a.df11, "*.safetensors")))
     res["df11_pct"] = 100 * res["df11_bytes"] / orig_bytes
 model.eval(); sync()
+from transformers import GenerationConfig                   # the same generation loop in every mode: greedy, the
+model.generation_config = GenerationConfig(eos_token_id=model.config.eos_token_id, pad_token_id=0)   # model's own end token
 res["load_s"] = time.time() - t0
 res["weights_gpu_bytes"] = mem()
 print(res, flush=True); save()
@@ -79,33 +95,33 @@ print(res, flush=True); save()
 if a.mode == "cmx":
     # every decoded tensor against the original files, one shard at a time
     from safetensors import safe_open
-    buf, bad, n = model.cmx.buf, 0, 0
+    B = model.cmx.buffer; bad, n = 0, 0
     views = {}
-    for g in model.cmx.groups: views[id(g)] = g.views(buf)
+    for g in model.cmx.groups: views[id(g)] = g.views(B(g))
     where = {}
     for f in sorted(glob.glob(os.path.join(a.model, "*.safetensors"))):
         with safe_open(f, "pt") as h:
             for k in h.keys(): where[k] = f
     for g in model.cmx.groups:
-        g.decode(buf)
+        g.decode(B(g))
         for k, v in views[id(g)].items():
-            with safe_open(where[k], "pt", device=str(dev)) as h: bad += not torch.equal(v, h.get_tensor(k)); n += 1
-    for g, t in model.cmx.resident:
-        for k, v in g.views(t).items():
-            with safe_open(where[k], "pt", device=str(dev)) as h: bad += not torch.equal(v, h.get_tensor(k)); n += 1
+            with safe_open(where[k], "pt", device=str(v.device)) as h: bad += not torch.equal(v, h.get_tensor(k)); n += 1
+    for k, _ in model.cmx.resident:
+        v = model.get_parameter(k)
+        with safe_open(where[k], "pt", device=str(v.device)) as h: bad += not torch.equal(v, h.get_tensor(k)); n += 1
     res.update(tensors_checked=n, tensors_differing=bad, decode_errors=model.cmx.errors())
     # decode time: every group once (what one forward pass decodes), and each layer group alone
     gs = model.cmx.groups; sizes = [g.size for g in gs]
-    for g in gs: g.decode(buf)
+    for g in gs: g.decode(B(g))
     sync(); T = Timer(); passes = []
     for _ in range(a.reps):
         T.start()
-        for g in gs: g.decode(buf)
+        for g in gs: g.decode(B(g))
         passes.append(T.stop())
     per = []
     for g in gs:
         T.start()
-        for _ in range(5): g.decode(buf)
+        for _ in range(5): g.decode(B(g))
         per.append((g.size, T.stop() / 5))
     big = [s / t / 1e9 for s, t in per if s == max(sizes)]
     lay = sorted(per)[len(per) // 2]
@@ -113,6 +129,7 @@ if a.mode == "cmx":
                decode_pass_gbps=sum(sizes) / min(passes) / 1e9, median_group_bytes=lay[0], median_group_s=lay[1],
                median_group_gbps=lay[0] / lay[1] / 1e9, largest_group_gbps=max(big) if big else None,
                decode_errors_after=model.cmx.errors())
+    model.cmx.reset()
     print({k: res[k] for k in ("tensors_checked", "tensors_differing", "decode_pass_s_best", "decode_pass_gbps", "median_group_gbps")}, flush=True)
     save()
 
@@ -127,7 +144,15 @@ else:
 x = torch.randint(0, model.config.vocab_size, (4, 64), generator=g).to(dev)
 with torch.no_grad(): logits = model(x).logits
 torch.save(logits.cpu(), a.out + ".logits.pt"); res["logits_sha"] = sha(logits)
-out = model.generate(**p, max_new_tokens=48, do_sample=False, pad_token_id=(tok.pad_token_id if tok else None) or eos)
+del logits
+if CUDA:                                                    # KV cache tokens the memory left would hold (after a forward: DFloat11 allocates its buffer then)
+    c = model.config; hd = getattr(c, "head_dim", None) or c.hidden_size // c.num_attention_heads
+    kvb = 2 * c.num_hidden_layers * getattr(c, "num_key_value_heads", c.num_attention_heads) * hd * 2
+    free = sum(torch.cuda.mem_get_info(i)[0] + torch.cuda.memory_reserved(i) - torch.cuda.memory_allocated(i) for i in range(torch.cuda.device_count()))
+    res.update(kv_bytes_per_token=kvb, free_bytes_after_load=free, kv_capacity_tokens=int(free // kvb))
+res["weights_gpu_bytes_after_forward"] = mem()
+
+out = model.generate(**p, max_new_tokens=48, do_sample=False, use_cache=True, pad_token_id=(tok.pad_token_id if tok else None) or eos)
 res["greedy_sha"] = sha(out)
 if tok: res["greedy_text"] = tok.decode(out[0][p["input_ids"].shape[1]:], skip_special_tokens=True)[:200]
 save()
@@ -137,13 +162,16 @@ res["throughput"] = []
 for B in [int(b) for b in a.batches.split(",")]:
     try:
         ids = torch.randint(0, model.config.vocab_size, (B, a.prompt_len), generator=g).to(dev); am = torch.ones_like(ids)
-        kw = dict(attention_mask=am, do_sample=False, pad_token_id=eos)
-        model.generate(ids, max_new_tokens=8, min_new_tokens=8, **kw)            # warm-up
-        sync(); reset_peak(); t = time.time()
-        o = model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw)
-        sync(); t = time.time() - t
-        new = o.shape[1] - a.prompt_len
-        r = {"batch": B, "new_tokens": new, "s": t, "tok_s": B * new / t, "ms_per_step": 1e3 * t / new, "peak_bytes": mem(True)}
+        kw = dict(attention_mask=am, do_sample=False, pad_token_id=eos, use_cache=True)
+        # warm-up: one full-length run (the first one at a batch size runs at about half speed), then the median of reps
+        reset_peak(); model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw); sync(); peak = mem(True)
+        ts = []
+        for _ in range(a.timed_reps):
+            sync(); t = time.time()
+            o = model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw)
+            sync(); ts.append(time.time() - t)
+        t = statistics.median(ts); new = o.shape[1] - a.prompt_len
+        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "ms_per_step": 1e3 * t / new, "peak_bytes": peak}
     except torch.cuda.OutOfMemoryError:
         r = {"batch": B, "oom": True}; torch.cuda.empty_cache()
     res["throughput"].append(r); print(r, flush=True); save()

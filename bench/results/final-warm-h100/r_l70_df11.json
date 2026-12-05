@@ -1,0 +1,78 @@
+{
+ "mode": "df11",
+ "label": "l70_df11",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 141107497872,
+ "df11_bytes": 95398056341,
+ "df11_pct": 67.60665292749823,
+ "load_s": 10.221404075622559,
+ "weights_gpu_bytes": 95431572992,
+ "logits_sha": "efbbec4af70fa484",
+ "kv_bytes_per_token": 327680,
+ "free_bytes_after_load": 67165206016,
+ "kv_capacity_tokens": 204971,
+ "weights_gpu_bytes_after_forward": 101412653568,
+ "greedy_sha": "f489daba8db96d6d",
+ "greedy_text": ":\n1. The first law of thermodynamics, also known as the law of energy conservation, states that energy cannot be created or destroyed in an isolated system. The total energy of an isolated system is c",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 42.259432315826416,
+   "s_all": [
+    42.26757335662842,
+    42.259432315826416,
+    42.259363889694214
+   ],
+   "tok_s": 3.028909594511122,
+   "ms_per_step": 330.1518149673939,
+   "peak_bytes": 100104586240
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 44.6280255317688,
+   "s_all": [
+    44.6280255317688,
+    44.63267421722412,
+    44.61664319038391
+   ],
+   "tok_s": 45.890446095181055,
+   "ms_per_step": 348.65644946694374,
+   "peak_bytes": 106152560640
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 52.15110206604004,
+   "s_all": [
+    52.15110206604004,
+    52.16868710517883,
+    52.13454866409302
+   ],
+   "tok_s": 157.08201122243395,
+   "ms_per_step": 407.4304848909378,
+   "peak_bytes": 125506139136
+  },
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 61.99163341522217,
+   "s_all": [
+    61.99163341522217,
+    61.96715998649597,
+    62.0155668258667
+   ],
+   "tok_s": 264.2937296112103,
+   "ms_per_step": 484.3096360564232,
+   "peak_bytes": 151311054336
+  },
+  {
+   "batch": 192,
+   "oom": true
+  }
+ ],
+ "done": true
+}

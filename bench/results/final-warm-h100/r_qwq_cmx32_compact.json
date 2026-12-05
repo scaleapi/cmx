@@ -1,0 +1,105 @@
+{
+ "mode": "cmx",
+ "label": "qwq_cmx32_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "archive_bytes": 43477086692,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 64,
+ "shared_buffer_bytes": 2532345856,
+ "buffers": 2,
+ "groups": 66,
+ "archive_pct": 66.34902901122392,
+ "load_s": 145.5830466747284,
+ "weights_gpu_bytes": 46064724480,
+ "tensors_checked": 771,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.11870899200439453,
+ "decode_pass_s_median": 0.11932316970825196,
+ "decoded_bytes_per_pass": 65527742464,
+ "decode_pass_gbps": 552.0031916501677,
+ "median_group_bytes": 975210496,
+ "median_group_s": 0.001782259178161621,
+ "median_group_gbps": 547.1765879785889,
+ "largest_group_gbps": 574.693890962806,
+ "decode_errors_after": 0,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 37876075008,
+ "kv_capacity_tokens": 144485,
+ "weights_gpu_bytes_after_forward": 46064727552,
+ "greedy_sha": "fc52a493b570b009",
+ "greedy_text": ":\nFirst law: Energy can neither be created nor destroyed. It can only change forms. In any process, the total energy of the universe remains constant.\nSecond law: The entropy of an isolated system not",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 18.28385853767395,
+   "s_all": [
+    18.287352085113525,
+    18.27879500389099,
+    18.28385853767395
+   ],
+   "tok_s": 7.0007104756501795,
+   "ms_per_step": 142.84264482557774,
+   "peak_bytes": 46305136640
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 19.525329113006592,
+   "s_all": [
+    19.514214038848877,
+    19.541966915130615,
+    19.525329113006592
+   ],
+   "tok_s": 104.88939715929021,
+   "ms_per_step": 152.541633695364,
+   "peak_bytes": 49911178240
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 23.37139368057251,
+   "s_all": [
+    23.375664949417114,
+    23.353421688079834,
+    23.37139368057251
+   ],
+   "tok_s": 350.5139707098258,
+   "ms_per_step": 182.58901312947273,
+   "peak_bytes": 61450571776
+  },
+  {
+   "batch": 96,
+   "new_tokens": 128,
+   "s": 25.959492921829224,
+   "s_all": [
+    25.953706741333008,
+    25.97285556793213,
+    25.959492921829224
+   ],
+   "tok_s": 473.3528515754279,
+   "ms_per_step": 202.8085384517908,
+   "peak_bytes": 69143695872
+  },
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 29.00739049911499,
+   "s_all": [
+    28.987712144851685,
+    29.00739049911499,
+    29.0143404006958
+   ],
+   "tok_s": 564.8215754016161,
+   "ms_per_step": 226.62023827433586,
+   "peak_bytes": 76836737536
+  }
+ ],
+ "done": true
+}

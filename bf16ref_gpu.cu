@@ -269,7 +269,9 @@ struct DecPlan {
         /* a rejected block leaves its sub-stream fields unset: stop before the decoder uses them */
         if (err.get()[0]) throw GpuError("corrupt archive (GPU parse)");
     }
-    void run(u16 *out16) {
+    /* a: the archive's bytes at another address (the same bytes, copied there since prepare); nullptr: where they were */
+    void run(u16 *out16, const u8 *a = nullptr) {
+        const u8 *arc = a ? a : this->arc;
         if (kind == 1)
             LAUNCH(dec3_alone, lay.nit, DWARPS * 32, PTOT * 4 + NSA * 4 + 64 + DWARPS * 2 * 1024, arc, arclen, lay.it_blk.p, lay.it_s0.p, lay.it_cnt.p,
                    t1.p, t2.p, rawmap.p, d_wb.p, d_we.p, d_m.p, d_out.p, d_raw.p, out16, err.p);
@@ -376,14 +378,15 @@ int cmxg_prepare(const void *arc, size_t alen, const void *ref, size_t rlen, uin
         return 0;
     } catch (const std::exception &e) { snprintf(msg, msglen, "%s", e.what()); return 1; }
 }
-int cmxg_decode(cmxg_group *g, void *dst, void *stream, char *msg, size_t msglen) {
+int cmxg_decode_from(cmxg_group *g, const void *arc, void *dst, void *stream, char *msg, size_t msglen) {
     try {
         g_stream = (cudaStream_t)stream;
-        for (auto &p : g->p) if (p) p->run((u16 *)dst);
+        for (auto &p : g->p) if (p) p->run((u16 *)dst, (const u8 *)arc);
         g_stream = 0;
         return 0;
     } catch (const std::exception &e) { g_stream = 0; snprintf(msg, msglen, "%s", e.what()); return 1; }
 }
+int cmxg_decode(cmxg_group *g, void *dst, void *stream, char *msg, size_t msglen) { return cmxg_decode_from(g, nullptr, dst, stream, msg, msglen); }
 unsigned cmxg_errors(cmxg_group *g) {
     try { unsigned e = 0; for (auto &p : g->p) if (p) e |= p->errors(); return e; } catch (const std::exception &) { return ~0u; }
 }

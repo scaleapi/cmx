@@ -1,0 +1,68 @@
+{
+ "mode": "cmx",
+ "label": "cmx64",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 29536665640,
+ "archive_bytes": 19572833144,
+ "group_layers": 1,
+ "prefetch": null,
+ "decoded_ahead": 0,
+ "shared_buffer_bytes": 1555824640,
+ "buffers": 1,
+ "groups": 42,
+ "archive_pct": 66.26622443629354,
+ "load_s": 25.332619428634644,
+ "weights_gpu_bytes": 21131108864,
+ "tensors_checked": 443,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.059143424987792965,
+ "decode_pass_s_median": 0.05915822410583496,
+ "decoded_bytes_per_pass": 29536604160,
+ "decode_pass_gbps": 499.40638652726443,
+ "median_group_bytes": 660623872,
+ "median_group_s": 0.0012768832206726075,
+ "median_group_gbps": 517.3721929339878,
+ "largest_group_gbps": 552.7256877027542,
+ "decode_errors_after": 0,
+ "logits_sha": "725113b90aead992",
+ "greedy_sha": "7a775c5f5beccf2e",
+ "greedy_text": " the foundation of the study of thermodynamics. They are the zeroth law, the first law, and the second law. The zeroth law of thermodynamics states that if two systems are in thermal equilibrium with ",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 14.190950870513916,
+   "tok_s": 9.019832509318283,
+   "ms_per_step": 110.86680367588997,
+   "peak_bytes": 21289057792
+  },
+  {
+   "batch": 4,
+   "new_tokens": 128,
+   "s": 14.514024496078491,
+   "tok_s": 35.27622542860776,
+   "ms_per_step": 113.39081637561321,
+   "peak_bytes": 21424923648
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 14.776813983917236,
+   "tok_s": 138.59550524416147,
+   "ms_per_step": 115.44385924935341,
+   "peak_bytes": 21966928896
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 15.620102643966675,
+   "tok_s": 524.4523795216027,
+   "ms_per_step": 122.03205190598965,
+   "peak_bytes": 24132278272
+  }
+ ],
+ "done": true
+}

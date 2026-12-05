@@ -192,28 +192,58 @@ emulator (`make cmx libcmxgpu_emu.so`; needs torch and transformers). It uses ti
 embeddings, one and several shards, and a fine-tune given its base. Weights, logits and greedy generations must
 equal those of the original model.
 
-**Qwen3-14B on one H100** (`bench/infer_bench.py`, transformers 4.57.1, greedy `generate`, 128-token prompts,
-128 new tokens, as DFloat11's `inference.py` measures it; results in `bench/results/qwen3-14b-h100/`). Every
-mode gives logits identical to the original model's, and the same generations.
+**Measured on one H100** with `bench/infer_bench.py`: transformers 4.57.1, greedy `generate`, 128-token prompts and
+128 new tokens. Each configuration gets one full-length warm-up, then the median of 3 runs is reported. Results are
+in `bench/results/final-warm-h100/`. Every mode gives logits identical to the original model's, and the same
+generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 
-| | file size | GPU memory, weights | peak, batch 1 / 64 | tokens/s, batch 1 | 4 | 16 | 64 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| bfloat16 (transformers) | 100% | 29.54 GB | 29.70 / 32.54 GB | 12.2 | 49.1 | 195.3 | 753.2 |
-| DFloat11 | 68.17% | 20.19 GB, and its 1.56 GB buffer at the first forward | 21.91 / 24.75 GB | 9.4 | 36.8 | 144.4 | 552.6 |
-| **cmx `-s 64`** | **66.27%** | **21.13 GB**, buffer included | **21.29 / 24.13 GB** | 9.2 | 35.8 | 141.0 | 538.7 |
-| cmx, default layout | 66.15% | 21.10 GB | 21.26 / 24.10 GB | 7.2 | 28.1 | 111.2 | 428.9 |
-| cmx, default layout, 2 layers per decode | 66.15% | 21.10 GB | 21.26 / 24.10 GB | 8.1 | 31.9 | 125.9 | 483.2 |
+| | GPU memory, weights | KV-cache tokens | tokens/s, batch 1 | 16 | 64 | 128 |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen3-14B, bfloat16 | 29.6 GB | 334k | 21.3 | 333 | 1255 | |
+| Qwen3-14B, DFloat11 | 21.8 GB | 382k | 13.6 | 209 | 783 | |
+| **Qwen3-14B, cmx** | **21.9 GB** | 380k | **14.8** | **229** | **845** | |
+| QwQ-32B, bfloat16 | 65.6 GB | 71k | 16.5 | 240 | 725 | out of memory |
+| QwQ-32B, DFloat11 | 46.3 GB | 145k | 6.4 | 97 | 326 | 534 |
+| **QwQ-32B, cmx** | **46.1 GB** | 144k | **7.0** | **105** | **351** | **565** |
 
-- **Against DFloat11:** with `-s 64`, cmx uses 0.6 GB less GPU memory at its peak and runs within 3% of its
-  speed.
-- **Decoding every layer once**, the decode work of one forward pass, takes 59 ms with `-s 64` (499 GB/s) and
-  90 ms with the default 256 KiB sub-streams (329 GB/s). One layer (0.66 GB) cut into 256 KiB sub-streams
-  gives too few warps to fill the GPU, so compress models meant for this with `-s 64`.
-- **When it pays off:** when memory is what limits you: a model, a context or a batch that would not fit
-  otherwise. Here plain `generate` takes 82 ms per step at batch 1, most of it host-side launch overhead (the
-  H100 reads 29.5 GB of weights in about 9 ms), so part of the decode overlaps it. With a runtime that removes
-  that overhead (CUDA graphs, a serving engine), the decode would dominate each step. That holds for DFloat11
-  too.
+- **Against DFloat11:** cmx is 6–9% faster, in the same GPU memory.
+- **Against bfloat16:** both compressed formats cost speed: 0.69x at batch 1 on Qwen3-14B. The decoder runs at about
+  550 GB/s of bfloat16 output, while a plain matmul reads the weights at about 2.3 TB/s. Use compressed weights
+  when memory is what limits you. QwQ-32B in bfloat16 runs out of memory at batch 96; compressed, it runs batch 128.
+- **vLLM** (`python/cmx_vllm.py`, `load_format="cmx"`, vLLM 0.32, Qwen3-14B; `bench/results/vllm-qwen3-warm-h100/`):
+  cmx gives 18% more KV cache than bfloat16 and runs at 16.2 / 255 / 997 tok/s at batch 1 / 16 / 64, against
+  84.6 / 1314 / 4584 for bfloat16 with full CUDA graphs. Greedy tokens are identical.
+
+**The dial: how many layers stay compressed.** `load_model(..., compressed_layers=C)` keeps the other layers
+decoded as plain bfloat16. `gpu_budget=BYTES` instead picks the fewest compressed layers that fit in that many
+bytes. In vLLM with 20 of Qwen3-14B's 40 layers compressed, it runs at 25.4 / 403 / 1546 tok/s (1.6x full
+compression) and keeps 7% more KV cache than bfloat16.
+
+**Many fine-tunes of one base** (`bench/hotswap_bench.py`). The trace has 11 Llama-3.1-8B fine-tunes and 200 requests
+drawn from a Zipf distribution, each with a 128-token prompt and 32 new tokens. Budgets are 56 and 40 GB on one H100.
+Fine-tunes that don't fit are kept in pinned host memory and evicted least recently used first. Given the base, the
+11 fine-tunes take 76 GB instead of 177 GB (43.2%). With `cmx_transcode`, a fine-tune that is needed is copied
+compressed to the GPU, decoded once given the base (`CompressedModel.materialize`), and then runs as plain bfloat16.
+
+| budget | policy | resident | time per miss | p50 latency | tok/s |
+|---|---|---:|---:|---:|---:|
+| 56 GB | bfloat16, swapped from host memory | 3 | 1.13 s | 2.14 s | 19.0 |
+| 56 GB | cmx given the base, decoded every forward | 6 | 0.48 s | 2.30 s | 13.3 |
+| 56 GB | **cmx, transcoded on load** | 2 | **0.57 s** | **1.73 s** | **19.4** |
+| 40 GB | bfloat16, swapped from host memory | 2 | 1.13 s | 2.13 s | 17.0 |
+| 40 GB | cmx given the base, decoded every forward | 3 | 0.50 s | 2.45 s | 12.9 |
+| 40 GB | **cmx, transcoded on load** | 1 | **0.58 s** | **1.54 s** | **20.0** |
+
+Transcoding halves the cost of a miss: about 0.5 s to copy the compressed bytes (13.5 GB/s), then 74 ms to decode
+them. It also gives the lowest latency at both budgets. Logits equal transformers' own load for all 11 fine-tunes.
+Results, a two-tier variant, and caveats are in `bench/results/hotswap-11ft-h100/` and
+`bench/results/hotswap-transcode-h100/`. One caveat: the compressed copy held during a miss is not counted in the
+budget.
+
+**Decoding inside the matmul does not pay off.** `gpu/fused_probe.cu` measures the decoder with its output kept in
+registers or shared memory, never written to HBM (`bench/results/fused-bound-h100/`). That gains only about 11%:
+the decoder is limited by its own instructions, not by memory. A fused decode-and-matmul would be at least 3.4x
+slower than plain bfloat16 at batch 1, and would only break even at about batch 1024.
 
 ## Text-codec settings (environment variables, read when compressing)
 

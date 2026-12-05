@@ -18,6 +18,10 @@ int cmxg_prepare(const void *arc, size_t alen, const void *ref, size_t rlen, uin
 /* decodes the group into dst (GPU memory) on stream (a cudaStream_t; NULL for the default stream), without waiting.
  * Not thread-safe. */
 int cmxg_decode(cmxg_group *group, void *dst, void *stream, char *msg, size_t msglen);
+/* the same, reading the archive's bytes at arc instead of where cmxg_prepare found them: the same bytes, copied there
+ * since (a fine-tune moved out of GPU memory and back, at another address); NULL: where they were.  The tables the
+ * parse kernels wrote stay in the group's own GPU memory. */
+int cmxg_decode_from(cmxg_group *group, const void *arc, void *dst, void *stream, char *msg, size_t msglen);
 /* waits for the GPU and returns the error bits of the group's decodes so far: 0 when every one was good */
 unsigned cmxg_errors(cmxg_group *group);
 void cmxg_free(cmxg_group *group);

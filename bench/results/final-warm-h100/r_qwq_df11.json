@@ -1,0 +1,87 @@
+{
+ "mode": "df11",
+ "label": "qwq_df11",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "df11_bytes": 44649827563,
+ "df11_pct": 68.13871235923317,
+ "load_s": 12.745674133300781,
+ "weights_gpu_bytes": 44737795072,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 37959393280,
+ "kv_capacity_tokens": 144803,
+ "weights_gpu_bytes_after_forward": 46329536512,
+ "greedy_sha": "fc52a493b570b009",
+ "greedy_text": ":\nFirst law: Energy can neither be created nor destroyed. It can only change forms. In any process, the total energy of the universe remains constant.\nSecond law: The entropy of an isolated system not",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 19.856823682785034,
+   "s_all": [
+    19.840087413787842,
+    19.9525306224823,
+    19.856823682785034
+   ],
+   "tok_s": 6.44614677779358,
+   "ms_per_step": 155.13143502175808,
+   "peak_bytes": 46570994176
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 21.18366050720215,
+   "s_all": [
+    21.18366050720215,
+    21.185798168182373,
+    21.17002010345459
+   ],
+   "tok_s": 96.6782865172763,
+   "ms_per_step": 165.49734771251678,
+   "peak_bytes": 50175987200
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 25.164483308792114,
+   "s_all": [
+    25.18370795249939,
+    25.063114166259766,
+    25.164483308792114
+   ],
+   "tok_s": 325.5381761459744,
+   "ms_per_step": 196.5975258499384,
+   "peak_bytes": 61715380736
+  },
+  {
+   "batch": 96,
+   "new_tokens": 128,
+   "s": 27.71807885169983,
+   "s_all": [
+    27.695190906524658,
+    27.71807885169983,
+    27.835700273513794
+   ],
+   "tok_s": 443.3207678549637,
+   "ms_per_step": 216.54749102890491,
+   "peak_bytes": 69408504832
+  },
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 30.671656131744385,
+   "s_all": [
+    30.671656131744385,
+    30.668237924575806,
+    30.681739807128906
+   ],
+   "tok_s": 534.1739594896859,
+   "ms_per_step": 239.622313529253,
+   "peak_bytes": 77101546496
+  }
+ ],
+ "done": true
+}

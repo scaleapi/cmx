@@ -1,0 +1,134 @@
+{
+ "modes": [
+  "cmx256_fast",
+  "cmx32_fast",
+  "cmx64",
+  "cmx64_compact",
+  "cmx64_fast",
+  "df11",
+  "plain"
+ ],
+ "cmx256_fast": {
+  "logits_equal_plain": true,
+  "logits_max_diff": 0.0,
+  "greedy_equal_plain": true,
+  "tok_s": {
+   "1": 7.9,
+   "4": 31.1,
+   "16": 125.2,
+   "64": 486.9
+  },
+  "weights_gb": 22.69,
+  "peak_gb": {
+   "1": 22.81,
+   "4": 22.95,
+   "16": 23.49,
+   "64": 25.66
+  }
+ },
+ "cmx32_fast": {
+  "logits_equal_plain": true,
+  "logits_max_diff": 0.0,
+  "greedy_equal_plain": true,
+  "tok_s": {
+   "1": 9.8,
+   "4": 38.5,
+   "16": 151.7,
+   "64": 574.7
+  },
+  "weights_gb": 22.77,
+  "peak_gb": {
+   "1": 22.89,
+   "4": 23.03,
+   "16": 23.57,
+   "64": 25.73
+  }
+ },
+ "cmx64": {
+  "logits_equal_plain": true,
+  "logits_max_diff": 0.0,
+  "greedy_equal_plain": true,
+  "tok_s": {
+   "1": 9.0,
+   "4": 35.3,
+   "16": 138.6,
+   "64": 524.5
+  },
+  "weights_gb": 21.13,
+  "peak_gb": {
+   "1": 21.29,
+   "4": 21.42,
+   "16": 21.97,
+   "64": 24.13
+  }
+ },
+ "cmx64_compact": {
+  "logits_equal_plain": true,
+  "logits_max_diff": 0.0,
+  "greedy_equal_plain": true,
+  "tok_s": {
+   "1": 9.9,
+   "4": 39.0,
+   "16": 153.6,
+   "64": 559.9
+  },
+  "weights_gb": 21.83,
+  "peak_gb": {
+   "1": 21.95,
+   "4": 22.09,
+   "16": 22.63,
+   "64": 24.79
+  }
+ },
+ "cmx64_fast": {
+  "logits_equal_plain": true,
+  "logits_max_diff": 0.0,
+  "greedy_equal_plain": true,
+  "tok_s": {
+   "1": 9.9,
+   "4": 39.0,
+   "16": 153.2,
+   "64": 568.2
+  },
+  "weights_gb": 22.72,
+  "peak_gb": {
+   "1": 22.85,
+   "4": 22.98,
+   "16": 23.52,
+   "64": 25.69
+  }
+ },
+ "df11": {
+  "logits_equal_plain": true,
+  "logits_max_diff": 0.0,
+  "greedy_equal_plain": true,
+  "tok_s": {
+   "1": 9.1,
+   "4": 35.8,
+   "16": 143.4,
+   "64": 543.7
+  },
+  "weights_gb": 20.19,
+  "peak_gb": {
+   "1": 21.91,
+   "4": 22.05,
+   "16": 22.58,
+   "64": 24.75
+  }
+ },
+ "plain": {
+  "tok_s": {
+   "1": 11.9,
+   "4": 48.7,
+   "16": 190.3,
+   "64": 728.1
+  },
+  "weights_gb": 29.54,
+  "peak_gb": {
+   "1": 29.7,
+   "4": 29.84,
+   "16": 30.37,
+   "64": 32.54
+  }
+ }
+}

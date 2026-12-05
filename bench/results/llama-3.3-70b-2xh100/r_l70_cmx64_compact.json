@@ -1,0 +1,76 @@
+{
+ "mode": "cmx",
+ "label": "l70_cmx64_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 141107497872,
+ "archive_bytes": 92720443834,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 82,
+ "shared_buffer_bytes": 8015347712,
+ "buffers": 4,
+ "groups": 82,
+ "archive_pct": 65.70908366478699,
+ "load_s": 293.3747978210449,
+ "weights_gpu_bytes": 100825301504,
+ "tensors_checked": 723,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.12902149963378906,
+ "decode_pass_s_median": 0.12908865356445315,
+ "decoded_bytes_per_pass": 141107396608,
+ "decode_pass_gbps": 1093.6735118450429,
+ "median_group_bytes": 1711308800,
+ "median_group_s": 0.0030567808151245116,
+ "median_group_gbps": 559.8402055956026,
+ "largest_group_gbps": 145216.8783290881,
+ "decode_errors_after": 0,
+ "logits_sha": "efbbec4af70fa484",
+ "kv_bytes_per_token": 327680,
+ "free_bytes_after_load": 67245044224,
+ "kv_capacity_tokens": 205215,
+ "weights_gpu_bytes_after_forward": 100825304576,
+ "greedy_sha": "f489daba8db96d6d",
+ "greedy_text": ":\n1. The first law of thermodynamics, also known as the law of energy conservation, states that energy cannot be created or destroyed in an isolated system. The total energy of an isolated system is c",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 40.95526838302612,
+   "tok_s": 3.125361035432733,
+   "ms_per_step": 319.9630342423916,
+   "peak_bytes": 101228513792
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 43.054089307785034,
+   "tok_s": 47.568071533443884,
+   "ms_per_step": 336.3600727170706,
+   "peak_bytes": 107276488192
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 50.596386194229126,
+   "tok_s": 161.9087965799098,
+   "ms_per_step": 395.28426714241505,
+   "peak_bytes": 126630066688
+  },
+  {
+   "batch": 128,
+   "oom": true
+  },
+  {
+   "batch": 192,
+   "oom": true
+  },
+  {
+   "batch": 256,
+   "oom": true
+  }
+ ],
+ "done": true
+}
