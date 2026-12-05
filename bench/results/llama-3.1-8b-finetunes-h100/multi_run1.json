@@ -1,0 +1,174 @@
+{
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "prefetch": "compact",
+ "fts": [
+  {
+   "name": "instruct",
+   "archive_bytes": 6195066648,
+   "orig_bytes": 16060556376,
+   "held_bytes": 6195024032,
+   "added_bytes": 7692200448,
+   "total_bytes_now": 23752758272,
+   "pool_bytes": 1486897152,
+   "archive_pct": 38.5731758163594,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "30c3623a4c0292e0",
+   "greedy_sha": "59878eb40263cf5d",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 13.65380661362748
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 214.70560081195828
+    }
+   ]
+  },
+  {
+   "name": "r1distill",
+   "archive_bytes": 7950352694,
+   "orig_bytes": 16060556376,
+   "held_bytes": 7950309584,
+   "added_bytes": 7959241216,
+   "total_bytes_now": 31711999488,
+   "pool_bytes": 1486897152,
+   "archive_pct": 49.50234915821823,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "173e863f804a4040",
+   "greedy_sha": "9b821a10bc9e54a5",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 13.227927118328063
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 209.65718085583495
+    }
+   ]
+  },
+  {
+   "name": "hermes3",
+   "archive_bytes": 5374949736,
+   "orig_bytes": 16060556376,
+   "held_bytes": 5374907216,
+   "added_bytes": 5377484288,
+   "total_bytes_now": 37089483776,
+   "pool_bytes": 1486897152,
+   "archive_pct": 33.466771699341784,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "3a7b0e3e33b13922",
+   "greedy_sha": "56bf6fc683114852",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 13.75790842630547
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 217.69325934679716
+    }
+   ]
+  },
+  {
+   "name": "tulu3",
+   "archive_bytes": 6083270984,
+   "orig_bytes": 16060687448,
+   "held_bytes": 6083228368,
+   "added_bytes": 7143145984,
+   "total_bytes_now": 44232629760,
+   "pool_bytes": 1486962688,
+   "archive_pct": 37.87677833651844,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "cf0e4bddfb1ffe5c",
+   "greedy_sha": "39a6e35df46cead3",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 9.188697464340052
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 86.27218930323367
+    }
+   ]
+  }
+ ],
+ "plain_throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "tok_s": 14.99896915263721
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "tok_s": 246.53285327845703
+  }
+ ],
+ "plain": {
+  "instruct": {
+   "logits_sha": "30c3623a4c0292e0",
+   "greedy_sha": "59878eb40263cf5d"
+  },
+  "r1distill": {
+   "logits_sha": "173e863f804a4040",
+   "greedy_sha": "9b821a10bc9e54a5"
+  },
+  "hermes3": {
+   "logits_sha": "3a7b0e3e33b13922",
+   "greedy_sha": "56bf6fc683114852"
+  },
+  "tulu3": {
+   "logits_sha": "cf0e4bddfb1ffe5c",
+   "greedy_sha": "39a6e35df46cead3"
+  }
+ },
+ "base_bytes": 16060557824,
+ "base_throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "tok_s": 33.65106734946913
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "tok_s": 533.0013223993805
+  }
+ ],
+ "turns": {
+  "rounds": 3,
+  "models": 4,
+  "new_tokens_each": 32,
+  "tok_s": 13.714219035258726
+ },
+ "total_bytes": 43181958656,
+ "done": true
+}

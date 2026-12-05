@@ -166,6 +166,91 @@ things:
 - archives the GPU path cannot decode are refused;
 - damaged archives fail with an error.
 
+## Running a model from its compressed weights (GPU)
+
+`python/cmx_torch.py` runs a transformers causal LM whose weights stay compressed in GPU memory, as DFloat11
+does. The archives are loaded onto the GPU once. A forward pre-hook on each transformer layer decodes that
+layer's weights, bit for bit, just before the layer runs, into one buffer that all layers share. The layer's
+parameters are fixed views into that buffer, so a hook only launches the decode kernel. The embedding and the
+output head are decoded the same way, and small tensors (norms) are decoded once. A fine-tune compressed given
+its base decodes given the base's bytes in GPU memory. The per-block hooks and the shared buffer follow
+[DFloat11](https://github.com/LeanModels/DFloat11).
+
+```sh
+make CUDA=1 cmx libcmxgpu.so
+for f in MODEL/*.safetensors; do ./cmx c "$f" "ARC/$(basename "$f" .safetensors).cmx" -s 64; done
+```
+```python
+import glob, cmx_torch                             # python/; finds libcmxgpu.so next to it or one directory up
+model = cmx_torch.load_model("MODEL", sorted(glob.glob("ARC/*.cmx")))     # config and tokenizer from MODEL
+model.generate(...)
+```
+
+**Integrity.** As `cmx d` does, `load_model` checks the reference's fingerprint and every segment's stored checksum
+before it returns the model. Each group is decoded once at load for this and copied to the host. A corrupt archive
+or a wrong reference raises `ValueError` instead of giving wrong weights. Pass `verify=False` to skip the check.
+
+`cmx_gpu.h` is the C interface underneath: prepare a group of an archive's coded segments once, then decode it
+into GPU memory with one launch on a given CUDA stream. `tests/torch_emu.py` runs the Python side on the CPU
+emulator (`make cmx libcmxgpu_emu.so`; needs torch and transformers). It uses tiny Qwen3 models: tied and untied
+embeddings, one and several shards, and a fine-tune given its base. Weights, logits and greedy generations must
+equal those of the original model.
+
+**Measured on one H100** with `bench/infer_bench.py`: transformers 4.57.1, greedy `generate`, 128-token prompts and
+128 new tokens. Each configuration gets one full-length warm-up, then the median of 3 runs is reported. Results are
+in `bench/results/final-warm-h100/`. Every mode gives logits identical to the original model's, and the same
+generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
+
+| | GPU memory, weights* | KV-cache tokens | tokens/s, batch 1 | 16 | 64 | 128 |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen3-14B, bfloat16 | 29.6 GB | 334k | 21.3 | 333 | 1255 | |
+| Qwen3-14B, DFloat11 | 21.8 GB | 382k | 13.6 | 209 | 783 | |
+| **Qwen3-14B, cmx** | **21.9 GB** | 380k | **14.8** | **229** | **845** | |
+| QwQ-32B, bfloat16 | 65.6 GB | 71k | 16.5 | 240 | 725 | out of memory |
+| QwQ-32B, DFloat11 | 46.3 GB | 145k | 6.4 | 97 | 326 | 534 |
+| **QwQ-32B, cmx** | **46.1 GB** | 144k | **7.0** | **105** | **351** | **565** |
+
+- **Against DFloat11:** cmx is 6–9% faster, in about the same GPU memory (KV cache for 380k against 382k tokens on
+  Qwen3-14B). *The weights column counts PyTorch's allocator only, not the parse tables `libcmxgpu` allocates; the
+  KV-cache column comes from the free memory after loading and counts everything.
+- **Against bfloat16:** both compressed formats cost speed: 0.69x at batch 1 on Qwen3-14B. The decoder runs at about
+  550 GB/s of bfloat16 output, while a plain matmul reads the weights at about 2.3 TB/s. Use compressed weights
+  when memory is what limits you. QwQ-32B in bfloat16 runs out of memory at batch 96; compressed, it runs batch 128.
+- **vLLM** (`python/cmx_vllm.py`, `load_format="cmx"`, vLLM 0.32, Qwen3-14B; `bench/results/vllm-qwen3-warm-h100/`):
+  cmx gives 18% more KV cache than bfloat16 and runs at 16.2 / 255 / 997 tok/s at batch 1 / 16 / 64, against
+  84.6 / 1314 / 4584 for bfloat16 with full CUDA graphs. Greedy tokens are identical.
+
+**The dial: how many layers stay compressed.** `load_model(..., compressed_layers=C)` keeps the other layers
+decoded as plain bfloat16. `gpu_budget=BYTES` instead picks the fewest compressed layers that fit in that many
+bytes. In vLLM with 20 of Qwen3-14B's 40 layers compressed, it runs at 25.4 / 403 / 1546 tok/s (1.6x full
+compression) and keeps 7% more KV cache than bfloat16.
+
+**Many fine-tunes of one base** (`bench/hotswap_bench.py`). The trace has 11 Llama-3.1-8B fine-tunes and 200 requests
+drawn from a Zipf distribution, each with a 128-token prompt and 32 new tokens. Budgets are 56 and 40 GB on one H100.
+Fine-tunes that don't fit are kept in pinned host memory and evicted least recently used first. Given the base, the
+11 fine-tunes take 76 GB instead of 177 GB (43.2%). With `cmx_transcode`, a fine-tune that is needed is copied
+compressed to the GPU, decoded once given the base (`CompressedModel.materialize`), and then runs as plain bfloat16.
+
+| budget | policy | resident | time per miss | p50 latency | tok/s |
+|---|---|---:|---:|---:|---:|
+| 56 GB | bfloat16, swapped from host memory | 3 | 1.13 s | 2.14 s | 19.0 |
+| 56 GB | cmx given the base, decoded every forward | 6 | 0.48 s | 2.30 s | 13.3 |
+| 56 GB | **cmx, transcoded on load** | 2 | **0.57 s** | **1.73 s** | **19.4** |
+| 40 GB | bfloat16, swapped from host memory | 2 | 1.13 s | 2.13 s | 17.0 |
+| 40 GB | cmx given the base, decoded every forward | 3 | 0.50 s | 2.45 s | 12.9 |
+| 40 GB | **cmx, transcoded on load** | 1 | **0.58 s** | **1.54 s** | **20.0** |
+
+Transcoding halves the cost of a miss: about 0.5 s to copy the compressed bytes (13.5 GB/s), then 74 ms to decode
+them. It also gives the lowest latency at both budgets. Logits equal transformers' own load for all 11 fine-tunes.
+Results, a two-tier variant, and caveats are in `bench/results/hotswap-11ft-h100/` and
+`bench/results/hotswap-transcode-h100/`. One caveat: the compressed copy held during a miss is not counted in the
+budget.
+
+**Decoding inside the matmul does not pay off.** `gpu/fused_probe.cu` measures the decoder with its output kept in
+registers or shared memory, never written to HBM (`bench/results/fused-bound-h100/`). That gains only about 11%:
+the decoder is limited by its own instructions, not by memory. A fused decode-and-matmul would be at least 3.4x
+slower than plain bfloat16 at batch 1, and would only break even at about batch 1024.
+
 ## Text-codec settings (environment variables, read when compressing)
 
 `-t` and `--max` set the first two.

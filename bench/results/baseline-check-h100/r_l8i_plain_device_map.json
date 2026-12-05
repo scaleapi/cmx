@@ -1,0 +1,45 @@
+{
+ "mode": "plain",
+ "label": "l8i_plain_device_map",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 16060556376,
+ "plain_load": "device_map",
+ "load_s": 2.650456666946411,
+ "weights_gpu_bytes": 16060523008,
+ "logits_sha": "9b5761021397842a",
+ "kv_bytes_per_token": 131072,
+ "free_bytes_after_load": 68194849280,
+ "kv_capacity_tokens": 520285,
+ "weights_gpu_bytes_after_forward": 16094080512,
+ "greedy_sha": "a46ed748a480ed8e",
+ "greedy_text": " a set of principles that describe the relationships between heat, work, and energy. They are fundamental to understanding the behavior of energy in the universe and are widely used in physics, chemis",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 8.108771324157715,
+   "tok_s": 15.785375475895023,
+   "ms_per_step": 63.34977596998215,
+   "peak_bytes": 16131494912
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 8.297520637512207,
+   "tok_s": 246.82071783482044,
+   "ms_per_step": 64.82437998056412,
+   "peak_bytes": 16678350336
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 8.49148416519165,
+   "tok_s": 964.7312343324742,
+   "ms_per_step": 66.33972004055977,
+   "peak_bytes": 18423243264
+  }
+ ],
+ "done": true
+}

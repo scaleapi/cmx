@@ -1,0 +1,424 @@
+{
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "budget_bytes": 40000000000,
+ "fine_tunes": [
+  "instruct",
+  "r1distill",
+  "hermes3",
+  "tulu3sft",
+  "tulu3dpo",
+  "tulu3",
+  "tulu31",
+  "openmath2",
+  "nemotron",
+  "huatuo",
+  "skywork"
+ ],
+ "zipf": 1.0,
+ "requests": 200,
+ "new_tokens": 32,
+ "prompt_len": 128,
+ "policies": {
+  "bf16": {
+   "fixed_bytes": 0,
+   "tenant_bytes": {
+    "instruct": 16060556440,
+    "r1distill": 16060556440,
+    "hermes3": 16060556440,
+    "tulu3sft": 16060687512,
+    "tulu3dpo": 16060687512,
+    "tulu3": 16060687512,
+    "tulu31": 16060687512,
+    "openmath2": 16060556440,
+    "nemotron": 16060556440,
+    "huatuo": 16060556440,
+    "skywork": 16060556440
+   },
+   "room_bytes": 40000000000,
+   "fit_at_most": 2,
+   "load_s": {
+    "instruct": 1.4689111709594727,
+    "r1distill": 1.400625228881836,
+    "hermes3": 1.4295969009399414,
+    "tulu3sft": 1.2973778247833252,
+    "tulu3dpo": 1.6157703399658203,
+    "tulu3": 1.3060786724090576,
+    "tulu31": 1.3044006824493408,
+    "openmath2": 1.3110690116882324,
+    "nemotron": 1.3035223484039307,
+    "huatuo": 1.3111603260040283,
+    "skywork": 1.3237369060516357
+   },
+   "logits_equal": {
+    "instruct": true,
+    "r1distill": true,
+    "hermes3": true,
+    "tulu3sft": true,
+    "tulu3dpo": true,
+    "tulu3": true,
+    "tulu31": true,
+    "openmath2": true,
+    "nemotron": true,
+    "huatuo": true,
+    "skywork": true
+   },
+   "total_s": 376.221577167511,
+   "tok_s": 17.01125184840323,
+   "swaps": 146,
+   "swap_s": 164.54642295837402,
+   "hit_rate": 0.27,
+   "swap_pcie_s": 164.54642295837402,
+   "swap_decode_s": 0.0,
+   "latency_p50": 2.1349579095840454,
+   "latency_p95": 2.369063377380371,
+   "latency_max": 2.42030930519104,
+   "peak_bytes": 32153438720,
+   "resident_at_end": [
+    "tulu3dpo",
+    "huatuo"
+   ]
+  },
+  "cmx_ref": {
+   "fixed_bytes": 17547617280,
+   "tenant_bytes": {
+    "instruct": 6220502944,
+    "r1distill": 7975788080,
+    "hermes3": 5400382544,
+    "tulu3sft": 6107162320,
+    "tulu3dpo": 6108011728,
+    "tulu3": 6108576624,
+    "tulu31": 6112117840,
+    "openmath2": 8161001936,
+    "nemotron": 9084116256,
+    "huatuo": 6236730816,
+    "skywork": 8818848672
+   },
+   "room_bytes": 22452382720,
+   "fit_at_most": 3,
+   "load_s": {
+    "instruct": 0.4306051731109619,
+    "r1distill": 0.5685384273529053,
+    "hermes3": 0.37572717666625977,
+    "tulu3sft": 0.4261908531188965,
+    "tulu3dpo": 0.42774057388305664,
+    "tulu3": 0.42635369300842285,
+    "tulu31": 0.4295940399169922,
+    "openmath2": 0.5687525272369385,
+    "nemotron": 0.6378512382507324,
+    "huatuo": 0.4423079490661621,
+    "skywork": 0.6161956787109375
+   },
+   "logits_equal": {
+    "instruct": true,
+    "r1distill": true,
+    "hermes3": true,
+    "tulu3sft": true,
+    "tulu3dpo": true,
+    "tulu3": true,
+    "tulu31": true,
+    "openmath2": true,
+    "nemotron": true,
+    "huatuo": true,
+    "skywork": true
+   },
+   "total_s": 497.4810357093811,
+   "tok_s": 12.864812004087645,
+   "swaps": 130,
+   "swap_s": 64.7490746974945,
+   "hit_rate": 0.35,
+   "swap_pcie_s": 64.7490746974945,
+   "swap_decode_s": 0.0,
+   "latency_p50": 2.4542874097824097,
+   "latency_p95": 2.888629913330078,
+   "latency_max": 2.9027726650238037,
+   "peak_bytes": 39838386176,
+   "resident_at_end": [
+    "tulu3",
+    "tulu3dpo",
+    "huatuo"
+   ]
+  },
+  "cmx_transcode": {
+   "fixed_bytes": 17111393280,
+   "tenant_bytes": {
+    "instruct": 16060514304,
+    "r1distill": 16060514304,
+    "hermes3": 16060514304,
+    "tulu3sft": 16060645376,
+    "tulu3dpo": 16060645376,
+    "tulu3": 16060645376,
+    "tulu31": 16060645376,
+    "openmath2": 16060514304,
+    "nemotron": 16060514304,
+    "huatuo": 16060514304,
+    "skywork": 16060514304
+   },
+   "compressed_bytes": {
+    "instruct": 6220502944,
+    "r1distill": 7975788080,
+    "hermes3": 5400382544,
+    "tulu3sft": 6107162320,
+    "tulu3dpo": 6108011728,
+    "tulu3": 6108576624,
+    "tulu31": 6112117840,
+    "openmath2": 8161001936,
+    "nemotron": 9084116256,
+    "huatuo": 6236730816,
+    "skywork": 8818848672
+   },
+   "room_bytes": 22888606720,
+   "fit_at_most": 1,
+   "load_s": {
+    "instruct": 0.507723331451416,
+    "r1distill": 0.6617639064788818,
+    "hermes3": 0.47881340980529785,
+    "tulu3sft": 0.5172178745269775,
+    "tulu3dpo": 0.515739917755127,
+    "tulu3": 0.5165951251983643,
+    "tulu31": 0.5135993957519531,
+    "openmath2": 0.6553316116333008,
+    "nemotron": 0.7356927394866943,
+    "huatuo": 0.5352542400360107,
+    "skywork": 0.7216978073120117
+   },
+   "logits_equal": {
+    "instruct": true,
+    "r1distill": true,
+    "hermes3": true,
+    "tulu3sft": true,
+    "tulu3dpo": true,
+    "tulu3": true,
+    "tulu31": true,
+    "openmath2": true,
+    "nemotron": true,
+    "huatuo": true,
+    "skywork": true
+   },
+   "load_split_s": {
+    "instruct": [
+     0.43150997161865234,
+     0.07607078552246094
+    ],
+    "r1distill": [
+     0.5828878879547119,
+     0.07877635955810547
+    ],
+    "hermes3": [
+     0.40392231941223145,
+     0.07484197616577148
+    ],
+    "tulu3sft": [
+     0.4438767433166504,
+     0.07329940795898438
+    ],
+    "tulu3dpo": [
+     0.445026159286499,
+     0.0706624984741211
+    ],
+    "tulu3": [
+     0.44463348388671875,
+     0.07192397117614746
+    ],
+    "tulu31": [
+     0.4420337677001953,
+     0.07150483131408691
+    ],
+    "openmath2": [
+     0.5751676559448242,
+     0.08011484146118164
+    ],
+    "nemotron": [
+     0.6542022228240967,
+     0.0814361572265625
+    ],
+    "huatuo": [
+     0.458223819732666,
+     0.07697582244873047
+    ],
+    "skywork": [
+     0.6397128105163574,
+     0.08193182945251465
+    ]
+   },
+   "logits_equal_after_demote": {},
+   "total_s": 320.6740653514862,
+   "tok_s": 19.957959471979915,
+   "swaps": 174,
+   "swap_s": 100.55828619003296,
+   "hit_rate": 0.13,
+   "swap_pcie_s": 87.90412759780884,
+   "swap_decode_s": 12.64410138130188,
+   "latency_p50": 1.54225492477417,
+   "latency_p95": 2.3292832374572754,
+   "latency_max": 2.526310682296753,
+   "peak_bytes": 42256033280,
+   "resident_at_end": [
+    "huatuo"
+   ]
+  },
+  "cmx_two_tier": {
+   "fixed_bytes": 17111393280,
+   "tenant_bytes": {
+    "instruct": 16060514304,
+    "r1distill": 16060514304,
+    "hermes3": 16060514304,
+    "tulu3sft": 16060645376,
+    "tulu3dpo": 16060645376,
+    "tulu3": 16060645376,
+    "tulu31": 16060645376,
+    "openmath2": 16060514304,
+    "nemotron": 16060514304,
+    "huatuo": 16060514304,
+    "skywork": 16060514304
+   },
+   "compressed_bytes": {
+    "instruct": 6220502944,
+    "r1distill": 7975788080,
+    "hermes3": 5400382544,
+    "tulu3sft": 6107162320,
+    "tulu3dpo": 6108011728,
+    "tulu3": 6108576624,
+    "tulu31": 6112117840,
+    "openmath2": 8161001936,
+    "nemotron": 9084116256,
+    "huatuo": 6236730816,
+    "skywork": 8818848672
+   },
+   "room_bytes": 22888606720,
+   "fit_at_most": 1,
+   "load_s": {
+    "instruct": 0.5070700645446777,
+    "r1distill": 0.6657025814056396,
+    "hermes3": 0.4790968894958496,
+    "tulu3sft": 0.5117883682250977,
+    "tulu3dpo": 0.5152678489685059,
+    "tulu3": 0.5116603374481201,
+    "tulu31": 0.5110094547271729,
+    "openmath2": 0.671302318572998,
+    "nemotron": 0.73291015625,
+    "huatuo": 0.5400567054748535,
+    "skywork": 0.7247569561004639
+   },
+   "logits_equal": {
+    "instruct": true,
+    "r1distill": true,
+    "hermes3": true,
+    "tulu3sft": true,
+    "tulu3dpo": true,
+    "tulu3": true,
+    "tulu31": true,
+    "openmath2": true,
+    "nemotron": true,
+    "huatuo": true,
+    "skywork": true
+   },
+   "load_split_s": {
+    "instruct": [
+     0.43028759956359863,
+     0.0767052173614502
+    ],
+    "r1distill": [
+     0.5796124935150146,
+     0.08602571487426758
+    ],
+    "hermes3": [
+     0.40182018280029297,
+     0.07721662521362305
+    ],
+    "tulu3sft": [
+     0.4436800479888916,
+     0.06805253028869629
+    ],
+    "tulu3dpo": [
+     0.44462132453918457,
+     0.07059741020202637
+    ],
+    "tulu3": [
+     0.4437088966369629,
+     0.06787776947021484
+    ],
+    "tulu31": [
+     0.4413464069366455,
+     0.06960248947143555
+    ],
+    "openmath2": [
+     0.5963263511657715,
+     0.0749351978302002
+    ],
+    "nemotron": [
+     0.6497559547424316,
+     0.08304786682128906
+    ],
+    "huatuo": [
+     0.46665215492248535,
+     0.073333740234375
+    ],
+    "skywork": [
+     0.6457374095916748,
+     0.07896208763122559
+    ]
+   },
+   "logits_equal_after_demote": {
+    "instruct": true,
+    "r1distill": true,
+    "hermes3": true,
+    "tulu3sft": true,
+    "tulu3dpo": true,
+    "tulu3": true,
+    "tulu31": true,
+    "openmath2": true,
+    "nemotron": true,
+    "huatuo": true,
+    "skywork": true
+   },
+   "total_s": 306.68292117118835,
+   "tok_s": 20.868459109359932,
+   "swaps": 174,
+   "swap_s": 95.84182691574097,
+   "swap_pcie_s": 83.23373436927795,
+   "swap_decode_s": 12.608092546463013,
+   "hit_rate": 0.13,
+   "gpu_hit_rate": 0.185,
+   "hits_hot": 26,
+   "hits_warm": 11,
+   "misses_cold": 163,
+   "demotions": 173,
+   "drops": 79,
+   "max_resident": 2,
+   "max_hot": 1,
+   "lean": [
+    "r1distill",
+    "openmath2",
+    "nemotron",
+    "skywork"
+   ],
+   "latency_p50": 1.5509326457977295,
+   "latency_p95": 1.8471741676330566,
+   "latency_max": 2.5090723037719727,
+   "peak_bytes": 48492771328,
+   "resident_at_end": {
+    "huatuo": "hot"
+   }
+  }
+ },
+ "stream_counts": {
+  "instruct": 10,
+  "r1distill": 27,
+  "hermes3": 19,
+  "tulu3sft": 7,
+  "tulu3dpo": 9,
+  "tulu3": 12,
+  "tulu31": 4,
+  "openmath2": 10,
+  "nemotron": 57,
+  "huatuo": 36,
+  "skywork": 9
+ },
+ "done": true,
+ "done_by_policy": {
+  "bf16": true,
+  "cmx_ref": true,
+  "cmx_transcode": true,
+  "cmx_two_tier": true
+ }
+}

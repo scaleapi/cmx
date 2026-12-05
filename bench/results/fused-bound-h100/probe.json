@@ -1,0 +1,770 @@
+{
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "sms": 132,
+ "nvidia_smi": "NVIDIA H100 80GB HBM3, 1980 MHz, 2619 MHz, 81559 MiB, 700.00 W",
+ "occupancy": {
+  "0_reg": 2,
+  "0_smem": 2,
+  "0_gemv": 2,
+  "0_store": 2,
+  "1_reg": 2,
+  "1_smem": 1,
+  "1_gemv": 2,
+  "1_store": 2
+ },
+ "sets": [
+  {
+   "label": "llama_alone",
+   "archive": "llama_base.cmx",
+   "archive_bytes": 1154742500,
+   "original_bytes": 1744900120,
+   "given_ref": false,
+   "tensors": 36,
+   "group_bytes": 1744896000,
+   "coded": {
+    "alone": {
+     "bytes": 1744896000,
+     "coded_bytes": 1154735980,
+     "ratio": 0.661779257904196
+    },
+    "ref": {
+     "bytes": 0,
+     "coded_bytes": 0,
+     "ratio": null
+    }
+   },
+   "kinds": {
+    "alone": {
+     "weights": 872448000,
+     "modes": {
+      "store": {
+       "s": 0.0029212799072265627,
+       "weights_per_s": 298652654900.2606,
+       "bf16_gbps": 597.3053098005213,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "reg": {
+       "s": 0.0026316161155700685,
+       "weights_per_s": 331525557560.6656,
+       "bf16_gbps": 663.0511151213311,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "smem": {
+       "s": 0.0031310720443725585,
+       "weights_per_s": 278641943601.4068,
+       "bf16_gbps": 557.2838872028136,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "gemv": {
+       "s": 0.0031744959354400634,
+       "weights_per_s": 274830403863.48996,
+       "bf16_gbps": 549.6608077269799,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "sms": {
+      "reg_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.0026255359649658204,
+       "weights_per_s": 332293296165.6679,
+       "bf16_gbps": 664.5865923313359,
+       "per_sm_weights_per_s": 2517373455.800514,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.0035035200119018554,
+       "weights_per_s": 249020412909.3583,
+       "bf16_gbps": 498.0408258187166,
+       "per_sm_weights_per_s": 2515357706.155134,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.005117184162139893,
+       "weights_per_s": 170493766172.20703,
+       "bf16_gbps": 340.98753234441403,
+       "per_sm_weights_per_s": 2583238881.397076,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.010069536209106446,
+       "weights_per_s": 86642322137.04106,
+       "bf16_gbps": 173.28464427408213,
+       "per_sm_weights_per_s": 2625524913.2436686,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.020590719223022462,
+       "weights_per_s": 42370933746.91433,
+       "bf16_gbps": 84.74186749382866,
+       "per_sm_weights_per_s": 2648183359.1821456,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.04117055892944336,
+       "weights_per_s": 21191065234.1439,
+       "bf16_gbps": 42.382130468287805,
+       "per_sm_weights_per_s": 2648883154.2679877,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "store_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.002920639991760254,
+       "weights_per_s": 298718090028.6791,
+       "bf16_gbps": 597.4361800573581,
+       "per_sm_weights_per_s": 2263015833.550599,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.0037612481117248533,
+       "weights_per_s": 231957045662.6718,
+       "bf16_gbps": 463.91409132534363,
+       "per_sm_weights_per_s": 2343000461.239109,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.005559264183044433,
+       "weights_per_s": 156935876992.6669,
+       "bf16_gbps": 313.8717539853338,
+       "per_sm_weights_per_s": 2377816318.0707107,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.01085859203338623,
+       "weights_per_s": 80346328264.06398,
+       "bf16_gbps": 160.69265652812797,
+       "per_sm_weights_per_s": 2434737220.123151,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.022127647399902344,
+       "weights_per_s": 39427960154.67285,
+       "bf16_gbps": 78.8559203093457,
+       "per_sm_weights_per_s": 2464247509.667053,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.04404995346069336,
+       "weights_per_s": 19805877905.83031,
+       "bf16_gbps": 39.61175581166062,
+       "per_sm_weights_per_s": 2475734738.228789,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "checksum": 367303646
+    }
+   },
+   "decode_errors": 0,
+   "checksum": 367303646,
+   "cmxg_decode": {
+    "s": 0.003082655906677246,
+    "weights_per_s": 283018288908.02155,
+    "bf16_gbps": 566.0365778160431
+   },
+   "kinds_checksum_ok": true,
+   "store_equal": true
+  },
+  {
+   "label": "llama_ref",
+   "archive": "llama_inst.cmx",
+   "archive_bytes": 654158058,
+   "original_bytes": 1744900120,
+   "given_ref": true,
+   "tensors": 36,
+   "group_bytes": 1744896000,
+   "coded": {
+    "alone": {
+     "bytes": 0,
+     "coded_bytes": 0,
+     "ratio": null
+    },
+    "ref": {
+     "bytes": 1744896000,
+     "coded_bytes": 654151538,
+     "ratio": 0.3748942848169748
+    }
+   },
+   "kinds": {
+    "ref": {
+     "weights": 872448000,
+     "modes": {
+      "store": {
+       "s": 0.006148320198059082,
+       "weights_per_s": 141900221832.20334,
+       "bf16_gbps": 283.80044366440666,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "reg": {
+       "s": 0.006037055969238281,
+       "weights_per_s": 144515473178.57318,
+       "bf16_gbps": 289.0309463571464,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "smem": {
+       "s": 0.00995404815673828,
+       "weights_per_s": 87647556678.67712,
+       "bf16_gbps": 175.29511335735424,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "gemv": {
+       "s": 0.006484896183013916,
+       "weights_per_s": 134535384280.35738,
+       "bf16_gbps": 269.0707685607147,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "sms": {
+      "reg_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.0060731201171875,
+       "weights_per_s": 143657293642.33887,
+       "bf16_gbps": 287.3145872846777,
+       "per_sm_weights_per_s": 1088312830.6237793,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.007919040203094483,
+       "weights_per_s": 110170926984.19159,
+       "bf16_gbps": 220.3418539683832,
+       "per_sm_weights_per_s": 1112837646.3049655,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.011728863716125488,
+       "weights_per_s": 74384699244.18257,
+       "bf16_gbps": 148.76939848836514,
+       "per_sm_weights_per_s": 1127040897.6391299,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.023411455154418944,
+       "weights_per_s": 37265859565.13362,
+       "bf16_gbps": 74.53171913026725,
+       "per_sm_weights_per_s": 1129268471.6707158,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.047827167510986326,
+       "weights_per_s": 18241682403.61696,
+       "bf16_gbps": 36.48336480723392,
+       "per_sm_weights_per_s": 1140105150.22606,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.0951855697631836,
+       "weights_per_s": 9165759076.408348,
+       "bf16_gbps": 18.331518152816695,
+       "per_sm_weights_per_s": 1145719884.5510435,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "store_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.0061543679237365725,
+       "weights_per_s": 141760780442.63245,
+       "bf16_gbps": 283.5215608852649,
+       "per_sm_weights_per_s": 1073945306.3835793,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.008041888236999513,
+       "weights_per_s": 108487953859.64189,
+       "bf16_gbps": 216.97590771928378,
+       "per_sm_weights_per_s": 1095837917.7741606,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.011832223892211915,
+       "weights_per_s": 73734913060.10983,
+       "bf16_gbps": 147.46982612021966,
+       "per_sm_weights_per_s": 1117195652.4259067,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.02351763153076172,
+       "weights_per_s": 37097613288.940834,
+       "bf16_gbps": 74.19522657788167,
+       "per_sm_weights_per_s": 1124170099.6648738,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.04791471862792969,
+       "weights_per_s": 18208350690.208298,
+       "bf16_gbps": 36.4167013804166,
+       "per_sm_weights_per_s": 1138021918.1380186,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.09533360290527344,
+       "weights_per_s": 9151526569.984905,
+       "bf16_gbps": 18.303053139969812,
+       "per_sm_weights_per_s": 1143940821.2481132,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "checksum": 1674288936
+    }
+   },
+   "decode_errors": 0,
+   "checksum": 1674288936,
+   "cmxg_decode": {
+    "s": 0.006168735980987549,
+    "weights_per_s": 141430594969.36523,
+    "bf16_gbps": 282.8611899387305
+   },
+   "kinds_checksum_ok": true,
+   "store_equal": true
+  },
+  {
+   "label": "qwen_alone",
+   "archive": "qwen.cmx",
+   "archive_bytes": 1834516752,
+   "original_bytes": 2642500512,
+   "given_ref": false,
+   "tensors": 44,
+   "group_bytes": 2642495488,
+   "coded": {
+    "alone": {
+     "bytes": 2642493440,
+     "coded_bytes": 1834506320,
+     "ratio": 0.6942330649645814
+    },
+    "ref": {
+     "bytes": 0,
+     "coded_bytes": 0,
+     "ratio": null
+    }
+   },
+   "kinds": {
+    "alone": {
+     "weights": 1321246720,
+     "modes": {
+      "store": {
+       "s": 0.0043751997947692875,
+       "weights_per_s": 301985459402.24243,
+       "bf16_gbps": 603.9709188044849,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "reg": {
+       "s": 0.00393343997001648,
+       "weights_per_s": 335901076429.66376,
+       "bf16_gbps": 671.8021528593275,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "smem": {
+       "s": 0.004677984237670898,
+       "weights_per_s": 282439327041.8179,
+       "bf16_gbps": 564.8786540836358,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "gemv": {
+       "s": 0.004701536178588867,
+       "weights_per_s": 281024471536.9952,
+       "bf16_gbps": 562.0489430739904,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "sms": {
+      "reg_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.003948096036911011,
+       "weights_per_s": 334654149151.2813,
+       "bf16_gbps": 669.3082983025627,
+       "per_sm_weights_per_s": 2535258705.691525,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.00513369607925415,
+       "weights_per_s": 257367537852.36884,
+       "bf16_gbps": 514.7350757047377,
+       "per_sm_weights_per_s": 2599672099.518877,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.007708928108215332,
+       "weights_per_s": 171391755306.67615,
+       "bf16_gbps": 342.7835106133523,
+       "per_sm_weights_per_s": 2596844777.373881,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.015246591567993163,
+       "weights_per_s": 86658497678.50175,
+       "bf16_gbps": 173.31699535700352,
+       "per_sm_weights_per_s": 2626015081.16672,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.03135199928283691,
+       "weights_per_s": 42142343398.28187,
+       "bf16_gbps": 84.28468679656373,
+       "per_sm_weights_per_s": 2633896462.3926167,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.06260537719726562,
+       "weights_per_s": 21104364818.9649,
+       "bf16_gbps": 42.2087296379298,
+       "per_sm_weights_per_s": 2638045602.3706126,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "store_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.00437824010848999,
+       "weights_per_s": 301775756299.4151,
+       "bf16_gbps": 603.5515125988302,
+       "per_sm_weights_per_s": 2286179971.9652658,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.005616000175476074,
+       "weights_per_s": 235264721993.70908,
+       "bf16_gbps": 470.5294439874182,
+       "per_sm_weights_per_s": 2376411333.2697887,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.008429535865783691,
+       "weights_per_s": 156740150470.56973,
+       "bf16_gbps": 313.4803009411395,
+       "per_sm_weights_per_s": 2374850764.705602,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.016469152450561523,
+       "weights_per_s": 80225544329.99687,
+       "bf16_gbps": 160.45108865999376,
+       "per_sm_weights_per_s": 2431077100.908996,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.033663040161132814,
+       "weights_per_s": 39249179921.8273,
+       "bf16_gbps": 78.4983598436546,
+       "per_sm_weights_per_s": 2453073745.1142063,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.06711811065673828,
+       "weights_per_s": 19685397980.84072,
+       "bf16_gbps": 39.370795961681445,
+       "per_sm_weights_per_s": 2460674747.60509,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "checksum": 3109065537
+    }
+   },
+   "decode_errors": 0,
+   "checksum": 3109065537,
+   "cmxg_decode": {
+    "s": 0.0046146559715271,
+    "weights_per_s": 286315324078.81055,
+    "bf16_gbps": 572.6306481576211
+   },
+   "kinds_checksum_ok": true,
+   "store_equal": true
+  },
+  {
+   "label": "qwen_ref",
+   "archive": "qwen_ref.cmx",
+   "archive_bytes": 1180269489,
+   "original_bytes": 2642500512,
+   "given_ref": true,
+   "tensors": 44,
+   "group_bytes": 2642495488,
+   "coded": {
+    "alone": {
+     "bytes": 0,
+     "coded_bytes": 0,
+     "ratio": null
+    },
+    "ref": {
+     "bytes": 2642495488,
+     "coded_bytes": 1180261105,
+     "ratio": 0.4466464031290713
+    }
+   },
+   "kinds": {
+    "ref": {
+     "weights": 1321247744,
+     "modes": {
+      "store": {
+       "s": 0.00964793586730957,
+       "weights_per_s": 136946157413.50737,
+       "bf16_gbps": 273.89231482701473,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "reg": {
+       "s": 0.009478272438049317,
+       "weights_per_s": 139397527622.86295,
+       "bf16_gbps": 278.7950552457259,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "smem": {
+       "s": 0.015936287879943847,
+       "weights_per_s": 82908124774.95578,
+       "bf16_gbps": 165.81624954991156,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "gemv": {
+       "s": 0.010171008110046387,
+       "weights_per_s": 129903322237.54112,
+       "bf16_gbps": 259.80664447508224,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "sms": {
+      "reg_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.00947760009765625,
+       "weights_per_s": 139407416475.26743,
+       "bf16_gbps": 278.8148329505349,
+       "per_sm_weights_per_s": 1056116791.4792987,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.012426943778991699,
+       "weights_per_s": 106321213606.32758,
+       "bf16_gbps": 212.64242721265515,
+       "per_sm_weights_per_s": 1073951652.5891674,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.018697248458862305,
+       "weights_per_s": 70665357360.30945,
+       "bf16_gbps": 141.3307147206189,
+       "per_sm_weights_per_s": 1070687232.7319614,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.037088321685791015,
+       "weights_per_s": 35624360551.91427,
+       "bf16_gbps": 71.24872110382854,
+       "per_sm_weights_per_s": 1079526077.3307354,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.07604541015625,
+       "weights_per_s": 17374457462.787575,
+       "bf16_gbps": 34.74891492557515,
+       "per_sm_weights_per_s": 1085903591.4242234,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "reg_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.15183010864257812,
+       "weights_per_s": 8702145811.608007,
+       "bf16_gbps": 17.404291623216015,
+       "per_sm_weights_per_s": 1087768226.451001,
+       "checksum_ok": true,
+       "errors": 0
+      },
+      "store_132": {
+       "nsm": 132,
+       "sms_used": 132,
+       "s": 0.009639039993286132,
+       "weights_per_s": 137072545079.20778,
+       "bf16_gbps": 274.14509015841554,
+       "per_sm_weights_per_s": 1038428371.8121802,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_99": {
+       "nsm": 99,
+       "sms_used": 99,
+       "s": 0.012626848220825194,
+       "weights_per_s": 104637968311.11774,
+       "bf16_gbps": 209.27593662223546,
+       "per_sm_weights_per_s": 1056949174.8597751,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_66": {
+       "nsm": 66,
+       "sms_used": 66,
+       "s": 0.01880131149291992,
+       "weights_per_s": 70274232970.26631,
+       "bf16_gbps": 140.54846594053262,
+       "per_sm_weights_per_s": 1064761105.6100956,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_33": {
+       "nsm": 33,
+       "sms_used": 33,
+       "s": 0.03729849624633789,
+       "weights_per_s": 35423619635.32847,
+       "bf16_gbps": 70.84723927065694,
+       "per_sm_weights_per_s": 1073443019.2523779,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_16": {
+       "nsm": 16,
+       "sms_used": 16,
+       "s": 0.0763677749633789,
+       "weights_per_s": 17301116140.068058,
+       "bf16_gbps": 34.602232280136114,
+       "per_sm_weights_per_s": 1081319758.7542536,
+       "checksum_ok": null,
+       "errors": 0
+      },
+      "store_8": {
+       "nsm": 8,
+       "sms_used": 8,
+       "s": 0.15197509765625,
+       "weights_per_s": 8693843691.342833,
+       "bf16_gbps": 17.387687382685666,
+       "per_sm_weights_per_s": 1086730461.417854,
+       "checksum_ok": null,
+       "errors": 0
+      }
+     },
+     "checksum": 3105202817
+    }
+   },
+   "decode_errors": 0,
+   "checksum": 3105202817,
+   "cmxg_decode": {
+    "s": 0.009672063827514649,
+    "weights_per_s": 136604531107.55682,
+    "bf16_gbps": 273.20906221511365
+   },
+   "kinds_checksum_ok": true,
+   "store_equal": true
+  }
+ ]
+}
