@@ -32,11 +32,13 @@ def sources(vname):
     return vname
 
 
-def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool=None, cyclic=True, compressed_layers=None):
+def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool=None, cyclic=True, compressed_layers=None,
+           verify=True):
     """points a vLLM model's parameters (on meta) at decode buffers for the archives; returns model.cmx.
     compressed_layers: keep only that many decoder layers compressed, spread over the depth, and the others decoded
-    once (cmx_torch.load_model's dial; default all compressed)"""
-    archives = [cmx_torch.Archive(p, None) for p in archive_paths]
+    once (cmx_torch.load_model's dial; default all compressed).  cyclic=False when the forward runs in a CUDA graph.
+    verify: every segment's stored check (and the reference's fingerprint) verified at load, as in load_model"""
+    archives = [cmx_torch.Archive(p, None, verify=verify) for p in archive_paths]
     where = {n: a for a in archives for n in a.tensors}
     names = {}
     for n, p in model.named_parameters(remove_duplicate=False): names.setdefault(id(p), (p, []))[1].append(n)
@@ -71,6 +73,11 @@ def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool
                     owners.add("logits_processor" if mod.split(".")[-1] == "lm_head" and hasattr(model, "logits_processor") else mod)
             owners = sorted(owners)
         for o in owners: hooked.setdefault(o, []).append(g)
+    if verify:                                   # each group decoded once and checked before it is used
+        for g in groups:
+            t = torch.empty(g.size + 16, dtype=torch.uint8, device=g.device)
+            with cmx_torch._on(g.device): g.decode(t); g.verify(t)
+            del t
     cm = cmx_torch.CompressedModel(model, archives, groups, [], hooked, pool)
     for g in groups: cm._attach(g)
     cm.resident_errors = 0
@@ -79,6 +86,7 @@ def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool
         srcs = src if isinstance(src, tuple) else (src,)
         g = cmx_torch.Group([(where[x], x) for x in srcs], device); g.items = [item]
         t = torch.empty(g.size, dtype=torch.uint8, device=device); g.decode(t); cm.resident_errors |= g.errors()
+        if verify: g.verify(t)
         _attach_to(cm, g, t); cm.resident.append((srcs[0], t)); g.release()
     model.cmx = cm
     cm.layer_groups = [by_key[k] for k in sorted(k for k in by_key if k[0] == "layer")]
@@ -95,9 +103,18 @@ def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool
         # processor runs: vLLM captures and runs forwards without the logits, which would leave the order at the head,
         # and the next forward's embedding would then wait on decodes started outside the graph being captured
         tail = [] if (not cyclic and rest) else (rest or tied)
-        cm.enable_prefetch(prefetch, order=emb + lay + tail)
-        if not cyclic: cm.ahead[-1] = False      # no decode started after the last group (inside a CUDA graph)
+        enabled = cm.enable_prefetch(prefetch, order=emb + lay + tail)
+        if enabled and not cyclic: cm.ahead[-1] = False      # no decode started after the last group (inside a CUDA graph)
     return cm
+
+
+def _cuda_graphs(vllm_config, model_config):
+    """whether vLLM will capture the forward in CUDA graphs: then a decode must not be started ahead past the end of
+    the forward (cyclic=False)"""
+    if getattr(model_config, "enforce_eager", False): return False
+    mode = getattr(getattr(vllm_config, "compilation_config", None), "cudagraph_mode", None)
+    if mode is None: return True
+    return getattr(mode, "name", str(mode)).upper() not in ("NONE", "CUDAGRAPHMODE.NONE")
 
 
 def _attach_to(cm, g, buf):
@@ -111,7 +128,8 @@ def _attach_to(cm, g, buf):
 @register_model_loader("cmx")
 class CmxModelLoader(BaseModelLoader):
     """load_format="cmx"; model_loader_extra_config: {"archives": directory of SHARD.cmx, "prefetch": None | "compact"
-    | "fast", "cyclic": True (False when the forward runs in a CUDA graph), "compressed_layers": None (all) | count}"""
+    | "fast", "cyclic": default False when vLLM runs the forward in CUDA graphs (not enforce_eager), True otherwise,
+    "compressed_layers": None (all) | count, "verify": True}"""
     def download_model(self, model_config): pass
 
     def load_weights(self, model, model_config):
@@ -127,7 +145,8 @@ class CmxModelLoader(BaseModelLoader):
             with dev, cmx_torch.params_on_meta():          # buffers (rotary caches) for real, parameters on meta
                 model = self.create_model(vllm_config=vllm_config, model_config=model_config, prefix=prefix)
         finally: torch.set_default_dtype(old)
-        attach(model, arcs, dev, extra.get("prefetch"), cyclic=extra.get("cyclic", True), compressed_layers=extra.get("compressed_layers"))
+        attach(model, arcs, dev, extra.get("prefetch"), cyclic=extra.get("cyclic", not _cuda_graphs(vllm_config, model_config)),
+               compressed_layers=extra.get("compressed_layers"), verify=extra.get("verify", True))
         from vllm.model_executor.model_loader import base_loader
         pwal = getattr(base_loader, "process_weights_after_loading", None)
         if pwal is None:

@@ -6,12 +6,14 @@
  * Built with nvcc (make CUDA=1), or with -DBFR_GPU_EMU as plain C++20 on the CPU emulator (gpu/cuemu.h), which
  * runs the same kernels one CUDA thread per OS thread, to test this code without a GPU (small inputs only).
  */
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -391,4 +393,53 @@ unsigned cmxg_errors(cmxg_group *g) {
     try { unsigned e = 0; for (auto &p : g->p) if (p) e |= p->errors(); return e; } catch (const std::exception &) { return ~0u; }
 }
 void cmxg_free(cmxg_group *g) { delete g; }
+
+/* bf16ref.c's seg_check and ref_fingerprint, the same computations (tests/torch_emu.py checks them against archives
+ * cmx writes): CRC32C by table here, which gives the same values as the hardware instructions bf16ref.c uses */
+static uint32_t cmxg_crc_tab[256];
+static void cmxg_crc_init() {
+    for (uint32_t i = 0; i < 256; i++) { uint32_t c = i; for (int k = 0; k < 8; k++) c = c & 1 ? (c >> 1) ^ 0x82F63B78u : c >> 1; cmxg_crc_tab[i] = c; }
+}
+static inline uint32_t cmxg_crc1(uint32_t c, uint8_t b) { return (c >> 8) ^ cmxg_crc_tab[(c ^ b) & 0xFF]; }
+static inline uint32_t cmxg_crc8(uint32_t c, uint64_t w) { for (int k = 0; k < 8; k++) c = cmxg_crc1(c, (uint8_t)(w >> (8 * k))); return c; }
+static uint64_t cmxg_seg_check(const uint8_t *p, size_t n) {
+    uint32_t c0 = ~0u, c1 = ~1u, c2 = ~2u, c3 = ~3u;
+    size_t i = 0;
+    for (; i + 32 <= n; i += 32) {
+        uint64_t w[4]; memcpy(w, p + i, 32);
+        c0 = cmxg_crc8(c0, w[0]); c1 = cmxg_crc8(c1, w[1]); c2 = cmxg_crc8(c2, w[2]); c3 = cmxg_crc8(c3, w[3]);
+    }
+    for (; i < n; i++) c0 = cmxg_crc1(c0, p[i]);
+    return (((uint64_t)c0 | (uint64_t)c1 << 32) ^ (((uint64_t)c2 | (uint64_t)c3 << 32) * 0x9E3779B97F4A7C15ull)) ^ n;
+}
+void cmxg_seg_checks(const void *base, size_t n, const uint64_t *off, const uint64_t *len, uint64_t *out) {
+    static std::once_flag once; std::call_once(once, cmxg_crc_init);
+    const uint8_t *b = (const uint8_t *)base;
+    size_t nt = std::thread::hardware_concurrency(); nt = nt < 1 ? 1 : nt > 64 ? 64 : nt; if (nt > n) nt = n;
+    std::atomic<size_t> next(0);
+    auto work = [&]() { for (size_t i; (i = next++) < n;) out[i] = cmxg_seg_check(b + off[i], len[i]); };
+    std::vector<std::thread> ts;
+    for (size_t t = 1; t < nt; t++) ts.emplace_back(work);
+    work();
+    for (auto &t : ts) t.join();
+}
+static inline uint64_t cmxg_mix64(uint64_t h, uint64_t w) { h = (h ^ w) * 0xFF51AFD7ED558CCDull; return h ^ (h >> 29); }
+static uint64_t cmxg_hash_bytes(const uint8_t *p, size_t n, uint64_t h) {
+    size_t i = 0;
+    for (; i + 8 <= n; i += 8) { uint64_t w; memcpy(&w, p + i, 8); h = cmxg_mix64(h, w); }
+    for (; i < n; i++) h = cmxg_mix64(h, p[i]);
+    return cmxg_mix64(h, n);
+}
+int cmxg_ref_fingerprint(const void *gathered, size_t glen, uint64_t len, uint64_t *fp) {
+    const size_t E = (size_t)1 << 20, S = 4096; const int NSAMP = 256;
+    const uint8_t *p = (const uint8_t *)gathered;
+    size_t head = len < E ? len : E, tl = len > head ? (len - head < E ? len - head : E) : 0, need = head + tl + (len > S ? NSAMP * S : 0);
+    if (glen != need) return 1;
+    uint64_t h = cmxg_mix64(0x9E3779B97F4A7C15ull, len);
+    h = cmxg_hash_bytes(p, head, h); p += head;
+    if (tl) { h = cmxg_hash_bytes(p, tl, h); p += tl; }
+    if (len > S) for (int k = 0; k < NSAMP; k++, p += S) h = cmxg_hash_bytes(p, S, h);
+    *fp = h;
+    return 0;
+}
 }

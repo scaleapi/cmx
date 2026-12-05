@@ -42,7 +42,10 @@ cmx_emu: cmx.c cmxc.c bf16ref.c bfr8_kern.h bfr_gpu.h bf16ref_gpu.cu gpu/kernels
 	$(CXX) -o $@ cmx_emu_main.o cmx_emu_cmxc.o cmx_emu_bf16ref.o cmx_emu_gpu.o $(LDLIBS)
 
 # libcmxgpu.so: decoding archives held in GPU memory into GPU memory (cmx_gpu.h), for python/cmx_torch.py
-libcmxgpu.so: bf16ref_gpu.cu cmx_gpu.h bfr_gpu.h gpu/kernels.cuh
+# .cudaarch records the CUDA_ARCH it was last built for, so that asking for another architecture rebuilds it
+.cudaarch: FORCE
+	@echo '$(CUDA_ARCH)' | cmp -s - $@ || echo '$(CUDA_ARCH)' > $@
+libcmxgpu.so: bf16ref_gpu.cu cmx_gpu.h bfr_gpu.h gpu/kernels.cuh .cudaarch
 	$(NVCC) -O3 -std=c++17 -arch=$(CUDA_ARCH) -Xcompiler -fPIC -shared -o $@ bf16ref_gpu.cu
 
 # For tests only: the same library on the CPU emulator (python/cmx_torch.py then runs a model on the CPU)
@@ -61,6 +64,6 @@ test-gpu-emu: cmx cmx_emu
 	sh tests/gpu.sh ./cmx ./cmx_emu small
 
 clean:
-	rm -f cmx cmx_emu *.o *.so .buildmode
+	rm -f cmx cmx_emu *.o *.so .buildmode .cudaarch
 
 .PHONY: all test test-gpu test-gpu-emu clean FORCE

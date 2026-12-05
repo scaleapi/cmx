@@ -7,6 +7,9 @@
  * Functions return 0, or 1 with a message in msg. */
 #include <stddef.h>
 #include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 typedef struct cmxg_group cmxg_group;
 /* arc: the archive in GPU memory (alen bytes, and 16 more readable bytes after them); ref: the reference in GPU memory
  * (rlen bytes and 16 more), or NULL.  Both must stay allocated while the group is used.  sw: the archive's sub-stream
@@ -25,3 +28,14 @@ int cmxg_decode_from(cmxg_group *group, const void *arc, void *dst, void *stream
 /* waits for the GPU and returns the error bits of the group's decodes so far: 0 when every one was good */
 unsigned cmxg_errors(cmxg_group *group);
 void cmxg_free(cmxg_group *group);
+/* Integrity checks on the host, as cmx d makes them (bf16ref.c): the check stored in segment record i of an archive
+ * (seg_check: four interleaved CRC32C chains) of n ranges of host memory, range i being len[i] bytes at base + off[i],
+ * written to out[i] (computed in parallel); and the fingerprint of a reference of len bytes (bf16ref.c
+ * ref_fingerprint), from the bytes it samples gathered in order: its first min(len, 1 MiB) bytes, then (if len is
+ * larger) its last min(len - 1 MiB, 1 MiB) bytes, then (if len > 4096) 256 blocks of 4096 bytes, block k at offset
+ * (len - 4096) / 255 * k; gathered_len must be their total. */
+void cmxg_seg_checks(const void *base, size_t n, const uint64_t *off, const uint64_t *len, uint64_t *out);
+int cmxg_ref_fingerprint(const void *gathered, size_t gathered_len, uint64_t len, uint64_t *fp);
+#ifdef __cplusplus
+}
+#endif

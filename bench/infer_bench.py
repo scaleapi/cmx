@@ -38,17 +38,21 @@ def sync():
 def reset_peak():
     if CUDA:
         for i in range(torch.cuda.device_count()): torch.cuda.reset_peak_memory_stats(i)
-def mem(peak=False):                                        # summed over the GPUs
+def mem(peak=False):                                        # summed over the GPUs: PyTorch's allocator only (cmx's parse
+                                                            # tables are allocated by libcmxgpu; kv_capacity_tokens, from
+                                                            # the free memory, counts everything)
     if not CUDA: return 0
     return sum((torch.cuda.max_memory_allocated(i) if peak else torch.cuda.memory_allocated(i)) for i in range(torch.cuda.device_count()))
-class Timer:                                                # CUDA events on the GPU, the wall clock on the CPU
-    def __init__(self): self.e = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)) if CUDA else None
+class Timer:
+    """CUDA events on one GPU; with several (--gpus), the wall clock between synchronizations of all of them, since
+    events on the current GPU miss the decodes on the others; the wall clock on the CPU"""
+    def __init__(self): self.e = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)) if CUDA and a.gpus == 1 else None
     def start(self):
-        if CUDA: self.e[0].record()
-        else: self.t = time.perf_counter()
+        if self.e: self.e[0].record()
+        else: sync(); self.t = time.perf_counter()
     def stop(self):
-        if CUDA: self.e[1].record(); torch.cuda.synchronize(); return self.e[0].elapsed_time(self.e[1]) / 1e3
-        return time.perf_counter() - self.t
+        if self.e: self.e[1].record(); torch.cuda.synchronize(); return self.e[0].elapsed_time(self.e[1]) / 1e3
+        sync(); return time.perf_counter() - self.t
 def save():
     json.dump(res, open(a.out, "w"), indent=1)
 def sha(t): return hashlib.sha256(t.contiguous().view(torch.uint8).cpu().numpy().tobytes()).hexdigest()[:16]

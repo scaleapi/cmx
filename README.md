@@ -186,6 +186,10 @@ model = cmx_torch.load_model("MODEL", sorted(glob.glob("ARC/*.cmx")))     # conf
 model.generate(...)
 ```
 
+**Integrity.** As `cmx d` does, `load_model` checks the reference's fingerprint and every segment's stored checksum
+before it returns the model. Each group is decoded once at load for this and copied to the host. A corrupt archive
+or a wrong reference raises `ValueError` instead of giving wrong weights. Pass `verify=False` to skip the check.
+
 `cmx_gpu.h` is the C interface underneath: prepare a group of an archive's coded segments once, then decode it
 into GPU memory with one launch on a given CUDA stream. `tests/torch_emu.py` runs the Python side on the CPU
 emulator (`make cmx libcmxgpu_emu.so`; needs torch and transformers). It uses tiny Qwen3 models: tied and untied
@@ -197,7 +201,7 @@ equal those of the original model.
 in `bench/results/final-warm-h100/`. Every mode gives logits identical to the original model's, and the same
 generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 
-| | GPU memory, weights | KV-cache tokens | tokens/s, batch 1 | 16 | 64 | 128 |
+| | GPU memory, weights* | KV-cache tokens | tokens/s, batch 1 | 16 | 64 | 128 |
 |---|---:|---:|---:|---:|---:|---:|
 | Qwen3-14B, bfloat16 | 29.6 GB | 334k | 21.3 | 333 | 1255 | |
 | Qwen3-14B, DFloat11 | 21.8 GB | 382k | 13.6 | 209 | 783 | |
@@ -206,7 +210,9 @@ generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 | QwQ-32B, DFloat11 | 46.3 GB | 145k | 6.4 | 97 | 326 | 534 |
 | **QwQ-32B, cmx** | **46.1 GB** | 144k | **7.0** | **105** | **351** | **565** |
 
-- **Against DFloat11:** cmx is 6–9% faster, in the same GPU memory.
+- **Against DFloat11:** cmx is 6–9% faster, in about the same GPU memory (KV cache for 380k against 382k tokens on
+  Qwen3-14B). *The weights column counts PyTorch's allocator only, not the parse tables `libcmxgpu` allocates; the
+  KV-cache column comes from the free memory after loading and counts everything.
 - **Against bfloat16:** both compressed formats cost speed: 0.69x at batch 1 on Qwen3-14B. The decoder runs at about
   550 GB/s of bfloat16 output, while a plain matmul reads the weights at about 2.3 TB/s. Use compressed weights
   when memory is what limits you. QwQ-32B in bfloat16 runs out of memory at batch 96; compressed, it runs batch 128.

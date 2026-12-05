@@ -32,7 +32,13 @@ for tied, shard, pf, dm in ((False, None, False, None), (True, None, False, None
             subprocess.run([CMX, "c", os.path.join(d, f), os.path.join(d, f + ".cmx")], check=True, capture_output=True)
             arcs.append(os.path.join(d, f + ".cmx"))
         name = f"tied={tied} shards={len(sts)} prefetch={pf}" + (f" device_map={dm}" if dm else "")
-        m = cmx_torch.load_model(d, arcs, device="cpu", group_layers=2 if shard else 1, prefetch=pf, device_map=dm)
+        # the first two (untied, tied) with the embedding and the output head decoded by hooks, like real-sized ones
+        small = not shard and not pf and not dm
+        m = cmx_torch.load_model(d, arcs, device="cpu", group_layers=2 if shard else 1, prefetch=pf, device_map=dm,
+                                 keep_below=256 << 10 if small else 1 << 20)
+        if small: check("model.embed_tokens" in m.cmx.hooked and "lm_head" in m.cmx.hooked and
+                        not any("embed" in k or "lm_head" in k for k, _ in m.cmx.resident),
+                        f"{name}: the embedding and the output head are decoded by hooks")
         if pf is True: check(m.cmx.mode == "prefetch" and all(m.cmx.ahead), f"{name}: every group is decoded ahead")
         if pf == "compact": check(m.cmx.mode == "prefetch" and sum(m.cmx.ahead) >= len(m.cmx.ahead) - 3 and len(m.cmx.bufs) == 2,
                                   f"{name}: compact: two buffers, all but the transitions around the big groups decoded ahead ({sum(m.cmx.ahead)}/{len(m.cmx.ahead)})")
@@ -261,4 +267,63 @@ with tempfile.TemporaryDirectory() as d:
     m.cmx.offload(); cold = m.cmx.gpu_bytes(buffers=False); m.cmx.activate()
     with torch.no_grad(): b = m(x).logits
     check(cold == sum(t.numel() for _, t in m.cmx.resident) and torch.equal(a, b), "dial: offloaded, only the decoded layers stay; activated, logits equal")
+# integrity (as cmx d checks it): corrupt archives and a wrong reference are refused at load; a damaged header does
+# not hang; a layer whose shards were compressed with different sub-stream sizes; a dropped model leaves its pool
+import gc, weakref
+torch.manual_seed(5)
+cfg = Qwen3Config(vocab_size=1000, hidden_size=128, intermediate_size=256, num_hidden_layers=2, num_attention_heads=2,
+                  num_key_value_heads=1, head_dim=64, max_position_embeddings=256)
+mk = lambda: AutoModelForCausalLM.from_config(cfg).to(torch.bfloat16).eval()
+with tempfile.TemporaryDirectory() as root:
+    d, b2, b3 = (os.path.join(root, k) for k in ("ft", "base", "other"))
+    base = mk(); base.save_pretrained(b2); mk().save_pretrained(b3)
+    with torch.no_grad():
+        for p_ in base.parameters(): p_.add_(torch.randn_like(p_) * 1e-3 * (torch.rand_like(p_) < 0.5))
+    base.save_pretrained(d); st = os.path.join(d, "model.safetensors"); bst = os.path.join(b2, "model.safetensors")
+    ref = AutoModelForCausalLM.from_pretrained(d, dtype=torch.bfloat16).eval()
+    x = torch.randint(0, 1000, (2, 11))
+    with torch.no_grad(): a = ref(x).logits
+    arc, rarc = st + ".cmx", st + ".ref.cmx"
+    subprocess.run([CMX, "c", st, arc], check=True, capture_output=True)
+    subprocess.run([CMX, "c", st, rarc, "--ref", bst], check=True, capture_output=True)
+    A = cmx_torch.Archive(arc, verify=False); data = bytearray(open(arc, "rb").read())
+    def refused(path, **kw):
+        try: cmx_torch.load_model(d, [path], device="cpu", keep_below=1 << 16, **kw); return False
+        except (ValueError, RuntimeError): return True
+    # a bit flipped in the middle of a coded block, and in the last byte of a raw segment
+    seg = max((s_ for s_ in A.segs if s_[0] != cmx_torch.K_RAW), key=lambda s_: s_[5])
+    bad = bytearray(data); bad[seg[4] + seg[5] // 2] ^= 0x10; open(arc + ".c", "wb").write(bad)
+    check(refused(arc + ".c"), "integrity: a bit flipped inside a coded block is refused at load")
+    raws = [s_ for s_ in A.segs if s_[0] == cmx_torch.K_RAW and s_[1] > 0]
+    if raws:
+        bad = bytearray(data); bad[raws[-1][4] + raws[-1][5] - 1] ^= 0x01; open(arc + ".r", "wb").write(bad)
+        check(refused(arc + ".r"), "integrity: a bit flipped in a raw segment is refused at load")
+    # given the reference: the right one loads, logits equal; another file of the same size is refused
+    good = cmx_torch.load_model(d, [rarc], device="cpu", keep_below=1 << 16, refs={rarc: cmx_torch.upload_file(bst, "cpu")})
+    with torch.no_grad(): ok = torch.equal(a, good(x).logits)
+    check(ok, "integrity: given the right reference, verified at load, logits equal")
+    check(refused(rarc, refs={rarc: cmx_torch.upload_file(os.path.join(b3, "model.safetensors"), "cpu")}),
+          "integrity: a wrong reference (same size) is refused at load")
+    del good
+    # a read past the end of the file (a damaged safetensors header length) raises instead of looping
+    try: A.raw(A.olen - 4, 64); ok = False
+    except ValueError: ok = True
+    check(ok, "integrity: Archive.raw past the end of the file raises")
+    # one group over shards made with different sub-stream sizes (-s 32 and the default): separate plans
+    sd = os.path.join(root, "sh"); ref.save_pretrained(sd, max_shard_size="150KB")
+    sts = sorted(f for f in os.listdir(sd) if f.endswith(".safetensors")); arcs = []
+    for i, f in enumerate(sts):
+        subprocess.run([CMX, "c", os.path.join(sd, f), os.path.join(sd, f + ".cmx")] + (["-s", "32"] if i % 2 else []),
+                       check=True, capture_output=True)
+        arcs.append(os.path.join(sd, f + ".cmx"))
+    sws = {cmx_torch.Archive(p_, verify=False).sw for p_ in arcs}
+    m = cmx_torch.load_model(sd, arcs, device="cpu", group_layers=2, keep_below=1 << 16)
+    with torch.no_grad(): ok = torch.equal(a, m(x).logits)
+    check(len(sts) > 1 and len(sws) == 2 and ok, f"shards with sub-streams of {sorted(sws)} weights in one group: logits equal ({len(sts)} shards)")
+    del m
+    # a model dropped by its user is freed: the pool holds it weakly
+    pool = cmx_torch.BufferPool()
+    m = cmx_torch.load_model(d, [arc], device="cpu", keep_below=1 << 16, pool=pool, verify=False)
+    w = weakref.ref(m.cmx); n1 = len(pool.models); del m; gc.collect()
+    check(n1 == 1 and w() is None and len(pool.models) == 0 and pool.owner is None, "a model dropped by its user leaves its pool and is freed")
 print("torch_emu:", "all passed" if not fails else f"{fails} failed"); sys.exit(1 if fails else 0)
