@@ -101,7 +101,7 @@ class BF16:
         self.files = {p: to_gpu_aligned(p, h) for p, h in self.host.items()}; sync()
         self.model = same_gen(cmx_torch.load_plain(self.fd, self.files, dev, model=self.model))
     def evict(self):
-        for n, p in list(self.model.named_parameters()):
+        for n, p in list(self.model.named_parameters(remove_duplicate=False)):    # every alias of a tied weight
             mod, attr = n.rsplit(".", 1); setattr(self.model.get_submodule(mod), attr, nn.Parameter(torch.empty(p.shape, dtype=p.dtype, device="meta"), requires_grad=False))
         self.files = None
 
@@ -227,6 +227,10 @@ def run_policy(pol):
             while fit < len(cs) and hot + sum(cs[:fit]) <= room: fit += 1
         elif min(t.bf for t in tenants.values()) <= room: fit = 1          # one hot, lean
     r["room_bytes"] = room; r["fit_at_most"] = fit                # fine-tunes resident at once, the smallest first
+    need = {n: (t.bf if pol == "cmx_two_tier" else t.cost) for n, t in tenants.items()}   # two-tier: one hot, lean
+    over = [n for n, c in need.items() if c > room]
+    if over: raise SystemExit(f"{pol}: --budget-gb {a.budget_gb} leaves {room / 1e9:.1f} GB after the fixed "
+                              f"{fixed / 1e9:.1f} GB, too little for {', '.join(over)} ({max(need[n] for n in over) / 1e9:.1f} GB)")
     if pol == "cmx_two_tier":
         for t in tenants.values(): t.lean = t.bf + t.comp > room
     # check each fine-tune once (and time its first load from pinned host memory)

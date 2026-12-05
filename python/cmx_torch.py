@@ -26,6 +26,7 @@ K_RAW, K_ALONE, K_REF = 255, 1, 2
 DTYPES = {"BF16": torch.bfloat16, "F16": torch.float16, "F32": torch.float32, "F64": torch.float64, "I64": torch.int64,
           "I32": torch.int32, "I16": torch.int16, "I8": torch.int8, "U8": torch.uint8, "BOOL": torch.bool}
 ALIGN = 256
+PAGE = 4096                      # host page size, for registering pinned memory
 
 _lib = None
 _MSG = ctypes.create_string_buffer(256)
@@ -156,8 +157,8 @@ def pinned_empty(n):
     (a 5 GB shard: 8 GiB; a 290 MB layer: 512 MiB); this registers an ordinary allocation with cudaHostRegister
     instead, unregistered when the returned tensor is freed.  Without CUDA (the emulator): ordinary memory."""
     if not torch.cuda.is_available(): return torch.empty(n, dtype=torch.uint8)
-    size = (n + 4095) // 4096 * 4096
-    big = torch.empty(size + 4096, dtype=torch.uint8); off = (-big.data_ptr()) % 4096
+    size = (n + PAGE - 1) // PAGE * PAGE
+    big = torch.empty(size + PAGE, dtype=torch.uint8); off = (-big.data_ptr()) % PAGE
     t = big[off:off + n]; rt = torch.cuda.cudart(); ptr = t.data_ptr()
     if int(rt.cudaHostRegister(ptr, size, 0)) != 0: return torch.empty(n, dtype=torch.uint8, pin_memory=True)
     weakref.finalize(t, rt.cudaHostUnregister, ptr)
@@ -482,9 +483,10 @@ class CompressedModel:
         return sum(g.packed_bytes() for g in self.groups)
 
     def gpu_bytes(self, buffers=True):
-        """memory held for the weights: the packed coded blocks, the tensors kept decoded, and the (shared) buffers"""
+        """memory held for the weights: the packed coded blocks, the tensors kept decoded, the bfloat16 copy when
+        materialized, and the (shared) buffers"""
         return sum(g.held_bytes() for g in self.groups) + sum(t.numel() for _, t in self.resident) + \
-            (sum(b.numel() for b in self.bufs.values()) if buffers else 0)
+            self.materialized_bytes() + (sum(b.numel() for b in self.bufs.values()) if buffers else 0)
 
     # Transcoding to plain bfloat16: a fine-tune stored compressed, decoded once when it gets hot, then run without
     # decoding at all.  materialize() and dematerialize() leave the compressed bytes where they are (on the GPU, or

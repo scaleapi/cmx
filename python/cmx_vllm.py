@@ -50,6 +50,9 @@ def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool
         nb = sum(where[x].tensors[x][3] - where[x].tensors[x][2] for x in srcs)
         if nb != p.numel() * p.element_size():
             raise ValueError(f"{ns[0]}: {tuple(p.shape)} in vLLM, {nb} bytes in the archives (padded vocabulary?)")
+        dts = {cmx_torch.DTYPES[where[x].tensors[x][0]] for x in srcs}
+        if dts != {p.dtype}:     # same size is not enough: bfloat16 archives under dtype="half" would load as bfloat16
+            raise ValueError(f"{ns[0]}: {p.dtype} in vLLM, {', '.join(map(str, dts))} in the archives (set dtype to match)")
         item = (src, ns, tuple(p.shape)) if isinstance(src, tuple) else (src, ns)
         m = LAYER.match(srcs[0])
         if m: key = ("layer", int(m.group(2)))

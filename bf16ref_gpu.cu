@@ -419,7 +419,8 @@ void cmxg_seg_checks(const void *base, size_t n, const uint64_t *off, const uint
     std::atomic<size_t> next(0);
     auto work = [&]() { for (size_t i; (i = next++) < n;) out[i] = cmxg_seg_check(b + off[i], len[i]); };
     std::vector<std::thread> ts;
-    for (size_t t = 1; t < nt; t++) ts.emplace_back(work);
+    try { for (size_t t = 1; t < nt; t++) ts.emplace_back(work); }
+    catch (...) {}                       // no more threads (a host limit): the ones started and this one do the rest
     work();
     for (auto &t : ts) t.join();
 }
