@@ -11,13 +11,19 @@
   </picture>
 </p>
 
-**State-of-the-art lossless compression for LLM weights, on CPU and GPU, and a context-mixing compressor for
-everything else, in one program.**
+**One lossless compressor that fits its model to each input: state of the art on LLM weights, on CPU and GPU,
+and Pareto-optimal on general data.**
+
+`cmx` measures the data it is given and fits a probability model to it; no trained weights ship with it. How much
+modeling it spends depends on what the data rewards. General files have rich structure, so cmx mixes over 100
+predictions for every bit. Trained weights have little beyond the distribution of their values, so cmx fits one
+table per 64 MiB block and codes it with fast static-table rANS, alone, given a base model, and on the GPU.
 
 On bfloat16 model weights, `cmx` writes the smallest archives of every lossless coder we compared (ZipNN,
 DFloat11, FM-Delta, BitX), on all 12 models and 5 fine-tune pairs we tested from 0.8B to 72B parameters, and it is
 also the fastest of them on the CPU, so it is both smaller and faster than each of them in every comparison. On the
-GPU it decodes faster than DFloat11, with smaller archives.
+GPU it decodes faster than DFloat11, with smaller archives, and it runs models straight from their compressed
+weights.
 
 | | cmx | prior codecs |
 |---|---:|---:|
@@ -26,6 +32,7 @@ GPU it decodes faster than DFloat11, with smaller archives.
 | **Compression speed**, weights, 16 CPU threads | **4.2–4.9× faster** | ZipNN |
 | **Qwen2.5-72B-Instruct given its base** (145 GB), 16 x86 threads | **66 s** | 362 s (BitX) |
 | **GPU decode**, Qwen3-14B on one H100 | **571 GB/s at 66.27%** | 529 GB/s at 68.17% (DFloat11) |
+| **Running a model from its compressed weights**, 14B–70B, tokens/s in the same memory | **6–15% faster** | DFloat11 |
 | **Silesia** (general data), bits per byte | **1.353** | 1.476 (zpaq `-m5`), 1.829 (`xz -9e`); paq8px and precomp + cmix are smaller (1.045, 1.067) |
 
 - **Fine-tunes shrink to 30–44% of their size.** Given its base model, a fine-tune is 4.7–5.1 percentage points
@@ -36,13 +43,18 @@ GPU it decodes faster than DFloat11, with smaller archives.
   Qwen3-14B fine-tune kept compressed (12.9 GB) decodes in 0.13 s; DFloat11 has no given-the-base mode, and given
   the base cmx decodes at 275 GB/s. The GPU pays off when weights stay on the GPU: for file-to-file use, the CPU
   path is faster end to end.
+- **Runs models from compressed weights.** Models in transformers and vLLM run straight from their archives, each
+  layer decoded bit for bit just before it runs: 6–15% faster than DFloat11 in the same memory (Qwen3-14B,
+  QwQ-32B, Llama-3.3-70B), and 30–67% slower than plain bfloat16 at batch 1, in exchange for 14% to 2.4× more room
+  for the KV cache. For many fine-tunes of one base, converting each to bfloat16 when it is needed halves the cost
+  of swapping one in. [Details](#running-a-model-from-its-compressed-weights-gpu).
 - **Pareto-optimal on general data.** Averaged over the 7 benchmarks on which paq8px was also run (geometric
   mean, strongest setting of each codec, one thread), no codec is both smaller and faster than cmx: paq8px is 15%
   smaller but 13× slower, and zpaq `-m5` is 3× faster but 7% larger. On Silesia and the AIT corpus, timed against
   about 30 settings of seven codecs, cmx is on the size–time frontier in every timing round. On ten benchmarks (text, binaries, images, speech), it is smaller than gzip, bzip2, zstd, xz,
   brotli, bsc and zpaq on every one. Among general-purpose codecs, only paq8px and cmix,
   which are much slower, compress smaller; on images and speech, JPEG XL and FLAC also do.
-- **One program.** `cmx c` picks the codec from the input and `cmx d` from the archive. The CPU is the default;
+- **One program.** `cmx c` picks how to model the input and `cmx d` reads that from the archive. The CPU is the default;
   `--gpu` is optional. MIT licensed, plain C (and CUDA for the GPU path), no dependencies.
 
 Every cmx result is verified by a byte-exact round trip. Full tables, timings, ablations and the hardware used are in
@@ -50,16 +62,19 @@ Every cmx result is verified by a byte-exact round trip. Full tables, timings, a
 
 ## What is inside
 
-- **bf16ref** (`bf16ref.c`): a static-table rANS coder for bfloat16 model weights in safetensors files. It codes
-  each weight as one 11-bit symbol (the exponent plus the 3 most informative other bits, chosen per block), and,
+`cmx` (`cmx.c`) chooses how to model the input when compressing, and reads that choice from the archive when
+decompressing:
+
+- **Model weights** (`bf16ref.c`): the bfloat16 tensors of safetensors files are coded with static-table rANS.
+  Each weight is one 11-bit symbol (the exponent plus the 3 most informative other bits, chosen per block), and,
   given a base model, the difference of magnitudes in units in the last place, with the base weight's exponent as
   context. It codes a model alone, or a fine-tuned model given its base model. Archives start with `BFR8` (the
   sub-stream layout below, the default) or `BFR7`; `BFR6` archives still decode.
-- **cmxc** (`cmxc.c`): context mixing, for text and general data. It accompanies the paper
-  *Per-File Models for Lossless Compression* (2026). Archives start with `CMXC`.
+- **Text and general data** (`cmxc.c`): context mixing, with the model learned online from the file. It
+  accompanies the paper *Per-File Models for Lossless Compression* (2026). Archives start with `CMXC`.
 
-`cmx` (`cmx.c`) chooses the codec from the input when compressing and from the archive when decompressing.
-Both codecs are compiled into it unchanged, with their `main` functions renamed (`-DCMX_UNIFIED`).
+Both are compiled into the one program, with their `main` functions renamed (`-DCMX_UNIFIED`). The source files
+keep the names they had before they were merged.
 
 ## Build
 
@@ -71,12 +86,12 @@ make test       # tests/roundtrip.sh and tests/cmx.sh
 This uses `clang -O3 -march=native ... -lm -lpthread`; use `make CC=gcc` for another compiler. The
 code has no dependencies. `tests/cmx.sh` needs `python3` to write its safetensors inputs.
 
-- **The text codec (cmxc)** has been built and tested only on Apple silicon (arm64, NEON); other platforms fall back
+- **General data** has been built and tested only on Apple silicon (arm64, NEON); other platforms fall back
   to a portable scalar mixing path that has not been tested. An archive records whether NEON mixing
   was used, and a decoder built the other way refuses it rather than decoding it incorrectly.
-- **The weights codec (bf16ref)** has also been built and tested with gcc on x86-64 (AMD EPYC, Ubuntu 24.04).
+- **The weights path** has also been built and tested with gcc on x86-64 (AMD EPYC, Ubuntu 24.04).
 
-`tests/roundtrip.sh` tests the text codec: it round-trips empty, text, random and E8/E9-heavy inputs, including multi-block and
+`tests/roundtrip.sh` tests general data: it round-trips empty, text, random and E8/E9-heavy inputs, including multi-block and
 primed archives, and checks that the decoder refuses truncated and malformed archives.
 
 `tests/cmx.sh` checks several things:
@@ -87,7 +102,7 @@ primed archives, and checks that the decoder refuses truncated and malformed arc
 - the output: never the input or the reference, and kept when a run fails;
 - refusals.
 
-Each text-codec run maps about 3.4 GiB of model tables.
+Each general-data run maps about 3.4 GiB of model tables.
 
 ## Use
 
@@ -96,9 +111,9 @@ Each text-codec run maps about 3.4 GiB of model tables.
 ./cmx d <archive> <output> [--ref BASE] [-t N] [--gpu]
 ```
 
-**Compressing.** `cmx c` uses bf16ref for a safetensors file with at least one BF16 tensor, and cmxc
-for anything else. Within a safetensors file, bf16ref codes the BF16 tensors; it stores the header and
-the tensors of other dtypes raw.
+**Compressing.** `cmx c` codes a safetensors file with at least one BF16 tensor as weights, and anything else as
+general data. Within a safetensors file, it codes the BF16 tensors and stores the header and the tensors of
+other dtypes raw.
 
 **Decompressing.** `cmx d` chooses the decoder from the archive's first four bytes.
 
@@ -109,13 +124,13 @@ file, the file it points to is replaced and the link is kept; a device such as `
 
 | Option | Effect |
 |---|---|
-| `--ref BASE` | Compress a fine-tuned model given its base model (bf16ref). Tensors are paired by name. Give the same `BASE` to decompress. |
-| `-t N` | Threads. For cmxc this sets `CMXC_THREADS`, which also sets the number of blocks when compressing. bf16ref's archives do not depend on it. |
-| `--max` | cmxc's max-compression mode (`CMX_NIBO=0`). |
-| `--codec text\|weights` | Force cmxc (`text`) or bf16ref (`weights`). |
-| `-b MiB` | bf16ref block size (default 64). |
-| `-s KiB`, `-l lanes` | bf16ref's layout (below): sub-streams of `-s` KiB with `-l` lanes. The default is `-s 256 -l 32` (BFR8); `-s 0 -l 16` writes BFR7. |
-| `--gpu` | bf16ref on the GPU: BFR8 with 32 lanes (a build with `make CUDA=1`). |
+| `--ref BASE` | Compress a fine-tuned model given its base model. Tensors are paired by name. Give the same `BASE` to decompress. |
+| `-t N` | Threads. For general data this sets `CMXC_THREADS`, which also sets the number of blocks when compressing. Weights archives do not depend on it. |
+| `--max` | Max-compression mode for general data (`CMX_NIBO=0`). |
+| `--codec text\|weights` | Force general data (`text`) or weights (`weights`). |
+| `-b MiB` | Weights block size (default 64). |
+| `-s KiB`, `-l lanes` | The weights layout (below): sub-streams of `-s` KiB with `-l` lanes. The default is `-s 256 -l 32` (BFR8); `-s 0 -l 16` writes BFR7. |
+| `--gpu` | Weights on the GPU: BFR8 with 32 lanes (a build with `make CUDA=1`). |
 
 ## BFR8: the sub-stream layout
 
@@ -196,7 +211,7 @@ emulator (`make cmx libcmxgpu_emu.so`; needs torch and transformers). It uses ti
 embeddings, one and several shards, and a fine-tune given its base. Weights, logits and greedy generations must
 equal those of the original model.
 
-**Measured on one H100** with `bench/infer_bench.py`: transformers 4.57.1, greedy `generate`, 128-token prompts and
+**Measured on one H100** (Llama-3.3-70B on two) with `bench/infer_bench.py`: transformers 4.57.1, greedy `generate`, 128-token prompts and
 128 new tokens. Each configuration gets one full-length warm-up, then the median of 3 runs is reported. Results are
 in `bench/results/final-warm-h100/`. Every mode gives logits identical to the original model's, and the same
 generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
@@ -209,13 +224,20 @@ generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 | QwQ-32B, bfloat16 | 65.6 GB | 71k | 16.5 | 240 | 725 | out of memory |
 | QwQ-32B, DFloat11 | 46.3 GB | 145k | 6.4 | 97 | 326 | 534 |
 | **QwQ-32B, cmx** | **46.1 GB** | 144k | **7.0** | **105** | **351** | **565** |
+| Llama-3.3-70B, bfloat16, 2 GPUs | 141.2 GB | 84k | 10.7 | 147 | out of memory | out of memory |
+| Llama-3.3-70B, DFloat11, 2 GPUs | 101.4 GB | 205k | 3.0 | 46 | 157 | 264 |
+| **Llama-3.3-70B, cmx, 2 GPUs** | **101.0 GB** | 204k | **3.5** | **53** | **176** | out of memory |
 
-- **Against DFloat11:** cmx is 6–9% faster, in about the same GPU memory (KV cache for 380k against 382k tokens on
-  Qwen3-14B). *The weights column counts PyTorch's allocator only, not the parse tables `libcmxgpu` allocates; the
-  KV-cache column comes from the free memory after loading and counts everything.
+- **Against DFloat11:** cmx is 6–10% faster on one H100 and 12–15% faster on Llama-3.3-70B, in about the same GPU
+  memory (KV cache for 380k against 382k tokens on Qwen3-14B). At batch 128 on Llama-3.3-70B, cmx runs out of
+  memory while DFloat11 just fits (151 of 160 GB); cmx's peak is already 1.3 GB higher at batch 64.
+  *The weights column counts PyTorch's allocator only, not the parse tables `libcmxgpu` allocates; the KV-cache
+  column comes from the free memory after loading and counts everything.
 - **Against bfloat16:** both compressed formats cost speed: 0.69x at batch 1 on Qwen3-14B. The decoder runs at about
   550 GB/s of bfloat16 output, while a plain matmul reads the weights at about 2.3 TB/s. Use compressed weights
-  when memory is what limits you. QwQ-32B in bfloat16 runs out of memory at batch 96; compressed, it runs batch 128.
+  when memory is what limits you: the KV cache gets 14% more room on Qwen3-14B, 2.0× on QwQ-32B and 2.4× on
+  Llama-3.3-70B. QwQ-32B in bfloat16 runs out of memory at batch 96 and Llama-3.3-70B at batch 64; compressed,
+  they run batch 128 and 64.
 - **vLLM** (`python/cmx_vllm.py`, `load_format="cmx"`, vLLM 0.32, Qwen3-14B; `bench/results/vllm-qwen3-warm-h100/`):
   cmx gives 18% more KV cache than bfloat16 and runs at 16.2 / 255 / 997 tok/s at batch 1 / 16 / 64, against
   84.6 / 1314 / 4584 for bfloat16 with full CUDA graphs. Greedy tokens are identical.
@@ -251,7 +273,7 @@ registers or shared memory, never written to HBM (`bench/results/fused-bound-h10
 the decoder is limited by its own instructions, not by memory. A fused decode-and-matmul would be at least 3.4x
 slower than plain bfloat16 at batch 1, and would only break even at about batch 1024.
 
-## Text-codec settings (environment variables, read when compressing)
+## General-data settings (environment variables, read when compressing)
 
 `-t` and `--max` set the first two.
 
@@ -267,19 +289,19 @@ and decompression about 1,040 s.
 
 ## Untrusted input
 
-The cmxc decoder checks every header field and the block table against the values the encoder can
+The general-data decoder checks every header field and the block table against the values the encoder can
 write, and refuses an archive that fails those checks. A build with AddressSanitizer and
 UndefinedBehaviorSanitizer decoded or refused about 11,600 corrupted archives (damaged headers,
 damaged streams, truncations) without a memory error. It is still a research codec, not a hardened
 one: a crafted archive can make it run for a long time or allocate a lot of memory (about 3.4 GiB
 of model tables plus the declared output size). Do not decompress archives from untrusted sources.
 
-The cmxc archive format has no checksum. A decoder built with a different compiler or optimization
+The general-data archive format has no checksum. A decoder built with a different compiler or optimization
 level from the encoder can, in principle, reproduce the encoder's floating-point arithmetic
 inexactly and write wrong bytes without reporting an error, so compare the decompressed output
 with the original (for example with `cmp`) before deleting the original.
 
-bf16ref archives carry a 64-bit check of each segment's original bytes, and bf16ref refuses to decode with a reference other than the one used to compress.
+Weights archives carry a 64-bit check of each segment's original bytes, and cmx refuses to decode them with a reference other than the one used to compress.
 
 Please report security problems as described in [SECURITY.md](SECURITY.md).
 
@@ -293,7 +315,7 @@ Runs are on an Apple M5 Pro (6 performance + 12 efficiency cores, macOS) unless 
 timings and the GPU runs used a cloud GPU node (AMD EPYC 7R13 host CPUs, one H100). Every result was checked by a
 byte-exact round trip unless marked ‡ (compressed size only) or described as computed.
 
-### Text and general data (cmxc)
+### Text and general data
 
 **Silesia** (211,938,580 bytes), single-threaded (`-t 1`). Times are compression plus decompression, median
 (min–max) of 3 interleaved rounds.
@@ -334,12 +356,12 @@ F = FLAC `-8`).
 cmx is the smallest of the general-purpose codecs other than paq8px on all ten benchmarks; paq8px is smaller on
 every benchmark it was run on.
 
-**Model weights with the text codec.** On the 1 GB slice from the middle of Llama-3.1-8B-Instruct that ZipNN
-uses, cmxc (`--codec text`) reaches 65.10%, against 66.38% for ZipNN, 65.14% for zpaq `-m5`, 69.73% for
+**Model weights coded as general data.** On the 1 GB slice from the middle of Llama-3.1-8B-Instruct that ZipNN
+uses, cmx's general-data model (`--codec text`) reaches 65.10%, against 66.38% for ZipNN, 65.14% for zpaq `-m5`, 69.73% for
 `xz -9e` and 77.60% for `zstd -3`; the order-0 entropy of the 16-bit values is 65.44%. On the first 16 MiB,
-paq8px `-11` reaches 65.06% (cmxc: 65.15%) at 28× cmxc's time (2,396 s vs 86 s) and 12.4 GiB of memory (cmxc:
+paq8px `-11` reaches 65.06% (cmx: 65.15%) at 28× cmx's time (2,396 s vs 86 s) and 12.4 GiB of memory (cmx:
 3.2 GiB). The weights carry almost no sequential context beyond the distribution of their values, which is why
-bf16ref, a static coder several thousand times faster, reaches about the same size on the whole model (65.21%).
+cmx's weights coder, a static coder several thousand times faster, reaches about the same size on the whole model (65.21%).
 
 **From the paper** (*Per-File Models for Lossless Compression*):
 - Of twenty pre-registered changes to the 83-expert context-mixing model, each tested against a bit-exact
@@ -351,7 +373,7 @@ bf16ref, a static coder several thousand times faster, reaches about the same si
 - Searching invertible transforms per file found an exact lagged recurrence that takes one file from 7.95 to 0.058
   bits per byte.
 
-### Model weights (bf16ref)
+### Model weights
 
 Whole models in bfloat16 safetensors, as a percentage of the original size (lower is better). Times are the
 median of 5 repeats in seconds, compression / decompression. These runs used the BFR7 layout (`-s 0 -l 16`);
@@ -379,7 +401,7 @@ the default BFR8 layout is about 0.04 percentage points larger, and decodes as f
   format, because they also store what the GPU decoder needs to start many threads within a tensor, so † is a lower
   bound.
 - **order-0:** the entropy of the 16-bit values over the whole model, the limit for a coder with one fixed
-  distribution per model. bf16ref codes each 64 MiB block with its own tables, so it can go below it, and does
+  distribution per model. cmx codes each 64 MiB block with its own tables, so it can go below it, and does
   on every model except Qwen3-30B-A3B-Base (0.02 pp above), whose many small expert tensors each carry their own
   tables.
 - **Models used during design:** Llama-3.1-8B(-Instruct) and Qwen3-14B(-Base). The Qwen3.5 models and the two
