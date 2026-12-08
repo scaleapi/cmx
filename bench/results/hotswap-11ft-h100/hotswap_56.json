@@ -1,0 +1,101 @@
+{
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "budget_bytes": 56000000000,
+ "fine_tunes": [
+  "instruct",
+  "r1distill",
+  "hermes3",
+  "tulu3sft",
+  "tulu3dpo",
+  "tulu3",
+  "tulu31",
+  "openmath2",
+  "nemotron",
+  "huatuo",
+  "skywork"
+ ],
+ "zipf": 1.0,
+ "requests": 200,
+ "new_tokens": 32,
+ "prompt_len": 128,
+ "policies": {
+  "bf16": {
+   "fixed_bytes": 0,
+   "tenant_bytes": {
+    "instruct": 16060556440,
+    "r1distill": 16060556440,
+    "hermes3": 16060556440,
+    "tulu3sft": 16060687512,
+    "tulu3dpo": 16060687512,
+    "tulu3": 16060687512,
+    "tulu31": 16060687512,
+    "openmath2": 16060556440,
+    "nemotron": 16060556440,
+    "huatuo": 16060556440,
+    "skywork": 16060556440
+   },
+   "room_bytes": 56000000000,
+   "fit_at_most": 3,
+   "load_s": {
+    "instruct": 1.246800184249878,
+    "r1distill": 1.2774813175201416,
+    "hermes3": 1.280714511871338,
+    "tulu3sft": 1.2929248809814453,
+    "tulu3dpo": 1.3643319606781006,
+    "tulu3": 1.3871922492980957,
+    "tulu31": 1.296168565750122,
+    "openmath2": 1.2777047157287598,
+    "nemotron": 1.2812492847442627,
+    "huatuo": 1.308441400527954,
+    "skywork": 1.2800378799438477
+   },
+   "logits_equal": {
+    "instruct": true,
+    "r1distill": true,
+    "hermes3": true,
+    "tulu3sft": true,
+    "tulu3dpo": true,
+    "tulu3": true,
+    "tulu31": true,
+    "openmath2": true,
+    "nemotron": true,
+    "huatuo": true,
+    "skywork": true
+   },
+   "total_s": 337.6855833530426,
+   "tok_s": 18.952541403903954,
+   "swaps": 112,
+   "swap_s": 127.61116123199463,
+   "hit_rate": 0.43999999999999995,
+   "latency_p50": 2.1402766704559326,
+   "latency_p95": 2.2520363330841064,
+   "latency_max": 2.456526041030884,
+   "peak_bytes": 48213997568,
+   "resident_at_end": [
+    "tulu3",
+    "tulu3dpo",
+    "huatuo"
+   ]
+  },
+  "cmx_ref": {
+   "error": "^^^^\n  File \"/tmp/code/bench/hotswap_bench.py\", line 100, in __init__\n    self.name = name; self.model = same_gen(cmx_torch.load_model(fd, arcs, device=dev, refs=rr or None, pool=pool, prefetch=\"compact\"))\n                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/code/bench/../python/cmx_torch.py\", line 650, in load_model\n    g = Group([(where[src], src) for src, _ in items], dev_of(items[0][0])); g.items = items; groups.append(g)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/code/bench/../python/cmx_torch.py\", line 155, in __init__\n    self.packed = torch.frombuffer(bytearray(b\"\".join(parts) + bytes(16)), dtype=torch.uint8).to(self.device)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 166.00 MiB. GPU 0 has a total capacity of 79.18 GiB of which 100.19 MiB is free. Including non-PyTorch memory, this process has 78.96 GiB memory in use. Of the allocated memory 77.49 GiB is allocated by PyTorch, and 321.98 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)\n"
+  },
+  "cmx_alone": {
+   "error": "^^^^\n  File \"/tmp/code/bench/hotswap_bench.py\", line 100, in __init__\n    self.name = name; self.model = same_gen(cmx_torch.load_model(fd, arcs, device=dev, refs=rr or None, pool=pool, prefetch=\"compact\"))\n                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/code/bench/../python/cmx_torch.py\", line 650, in load_model\n    g = Group([(where[src], src) for src, _ in items], dev_of(items[0][0])); g.items = items; groups.append(g)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/code/bench/../python/cmx_torch.py\", line 155, in __init__\n    self.packed = torch.frombuffer(bytearray(b\"\".join(parts) + bytes(16)), dtype=torch.uint8).to(self.device)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 270.00 MiB. GPU 0 has a total capacity of 79.18 GiB of which 264.19 MiB is free. Including non-PyTorch memory, this process has 78.78 GiB memory in use. Of the allocated memory 77.17 GiB is allocated by PyTorch, and 393.08 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)\n"
+  }
+ },
+ "stream_counts": {
+  "instruct": 10,
+  "r1distill": 27,
+  "hermes3": 19,
+  "tulu3sft": 7,
+  "tulu3dpo": 9,
+  "tulu3": 12,
+  "tulu31": 4,
+  "openmath2": 10,
+  "nemotron": 57,
+  "huatuo": 36,
+  "skywork": 9
+ },
+ "done": true
+}

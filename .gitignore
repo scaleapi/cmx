@@ -41,3 +41,5 @@ tmp
 cmx
 cmx_emu
 .buildmode
+.cudaarch
+*.so

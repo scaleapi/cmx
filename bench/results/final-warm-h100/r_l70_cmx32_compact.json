@@ -1,0 +1,87 @@
+{
+ "mode": "cmx",
+ "label": "l70_cmx32_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 141107497872,
+ "archive_bytes": 92935721970,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 82,
+ "shared_buffer_bytes": 8015347712,
+ "buffers": 4,
+ "groups": 82,
+ "archive_pct": 65.86164688024084,
+ "load_s": 292.2172095775604,
+ "weights_gpu_bytes": 101024796672,
+ "tensors_checked": 723,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.12381871795654296,
+ "decode_pass_s_median": 0.12383261108398438,
+ "decoded_bytes_per_pass": 141107396608,
+ "decode_pass_gbps": 1139.628958664593,
+ "median_group_bytes": 1711308800,
+ "median_group_s": 0.0029333375930786134,
+ "median_group_gbps": 583.3998800676527,
+ "largest_group_gbps": 129469.77992458036,
+ "decode_errors_after": 0,
+ "logits_sha": "efbbec4af70fa484",
+ "kv_bytes_per_token": 327680,
+ "free_bytes_after_load": 66873582592,
+ "kv_capacity_tokens": 204081,
+ "weights_gpu_bytes_after_forward": 101024799744,
+ "greedy_sha": "f489daba8db96d6d",
+ "greedy_text": ":\n1. The first law of thermodynamics, also known as the law of energy conservation, states that energy cannot be created or destroyed in an isolated system. The total energy of an isolated system is c",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 36.70147752761841,
+   "s_all": [
+    36.70147752761841,
+    36.69505858421326,
+    36.70707416534424
+   ],
+   "tok_s": 3.487598010289316,
+   "ms_per_step": 286.7302931845188,
+   "peak_bytes": 101428008448
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 38.97312116622925,
+   "s_all": [
+    38.982237100601196,
+    38.97312116622925,
+    38.95723271369934
+   ],
+   "tok_s": 52.54903735486858,
+   "ms_per_step": 304.477509111166,
+   "peak_bytes": 107475982848
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 46.50209450721741,
+   "s_all": [
+    46.50209450721741,
+    46.513575315475464,
+    46.49132061004639
+   ],
+   "tok_s": 176.16410802159785,
+   "ms_per_step": 363.297613337636,
+   "peak_bytes": 126829561344
+  },
+  {
+   "batch": 128,
+   "oom": true
+  },
+  {
+   "batch": 192,
+   "oom": true
+  }
+ ],
+ "done": true
+}

@@ -1,0 +1,12 @@
+== free -g
+               total        used        free      shared  buff/cache   available
+Mem:            1999         424         550          98        1134        1575
+Swap:              0           0           0
+== df -h /tmp
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/md127       28T  1.4T   27T   5% /tmp
+== cgroup
+206158430208
+5480448
+== ulimit -l
+unlimited

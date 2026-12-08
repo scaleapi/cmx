@@ -1,0 +1,82 @@
+{
+ "base_bf16_bytes": 16060556376,
+ "fine_tunes": {
+  "instruct": {
+   "repo": "unsloth/Llama-3.1-8B-Instruct",
+   "revision": "4699cc75b550f9c6f3173fb80f4703b62d946aa5",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 6220554018,
+   "archive_alone_bytes": 10521677084
+  },
+  "r1distill": {
+   "repo": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+   "revision": "6a6f4aa4197940add57724a7707d069478df56b1",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 7975839320,
+   "archive_alone_bytes": 10606092476
+  },
+  "hermes3": {
+   "repo": "NousResearch/Hermes-3-Llama-3.1-8B",
+   "revision": "896ea440e5a9e6070e3d8a2774daf2b481ab425b",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 5400433208,
+   "archive_alone_bytes": 10606433002
+  },
+  "tulu3sft": {
+   "repo": "allenai/Llama-3.1-Tulu-3-8B-SFT",
+   "revision": "f2a0b46b0cfda21003c6141b1ff837b7e165524d",
+   "bf16_bytes": 16060687448,
+   "archive_given_base_bytes": 6107213178,
+   "archive_alone_bytes": 10607643034
+  },
+  "tulu3dpo": {
+   "repo": "allenai/Llama-3.1-Tulu-3-8B-DPO",
+   "revision": "a7beb67e33ffd01cc87ac3b46cadc1000985b8db",
+   "bf16_bytes": 16060687448,
+   "archive_given_base_bytes": 6108062637,
+   "archive_alone_bytes": 10607844090
+  },
+  "tulu3": {
+   "repo": "allenai/Llama-3.1-Tulu-3-8B",
+   "revision": "666943798adbde0b1aff34626007e26986a3c107",
+   "bf16_bytes": 16060687448,
+   "archive_given_base_bytes": 6108627436,
+   "archive_alone_bytes": 10608046264
+  },
+  "tulu31": {
+   "repo": "allenai/Llama-3.1-Tulu-3.1-8B",
+   "revision": "46239c2d07db76b412e1f1b0b4542f65b81fe01f",
+   "bf16_bytes": 16060687448,
+   "archive_given_base_bytes": 6112168543,
+   "archive_alone_bytes": 10608060710
+  },
+  "openmath2": {
+   "repo": "nvidia/OpenMath2-Llama3.1-8B",
+   "revision": "0f9db814ea4acd66485b9e6679b3e58df8663875",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 8161053340,
+   "archive_alone_bytes": 10363250676
+  },
+  "nemotron": {
+   "repo": "nvidia/Llama-3.1-Nemotron-Nano-8B-v1",
+   "revision": "54641c1611fcff44fa4865626462445e0a153fc7",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 9084167065,
+   "archive_alone_bytes": 10602727656
+  },
+  "huatuo": {
+   "repo": "FreedomIntelligence/HuatuoGPT-o1-8B",
+   "revision": "afc8b260e5b3dee9233863cf2de3080f3094442a",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 6236781723,
+   "archive_alone_bytes": 10604311006
+  },
+  "skywork": {
+   "repo": "Skywork/Skywork-o1-Open-Llama-3.1-8B",
+   "revision": "9ce70157acc0dd956d344206f5b221b28a6ee7c9",
+   "bf16_bytes": 16060556376,
+   "archive_given_base_bytes": 8818900386,
+   "archive_alone_bytes": 10570733292
+  }
+ }
+}

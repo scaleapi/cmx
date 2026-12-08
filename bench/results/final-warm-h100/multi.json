@@ -1,0 +1,300 @@
+{
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "prefetch": "compact",
+ "fts": [
+  {
+   "name": "instruct",
+   "archive_bytes": 6220554018,
+   "orig_bytes": 16060556376,
+   "held_bytes": 6220511136,
+   "added_bytes": 7717232640,
+   "total_bytes_now": 23777792000,
+   "pool_bytes": 1486897152,
+   "archive_pct": 38.73187125257783,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "30c3623a4c0292e0",
+   "greedy_sha": "59878eb40263cf5d",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 15.136118319490276,
+     "s_all": [
+      8.516616582870483,
+      8.45659351348877,
+      8.447930812835693
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 237.3340194245145,
+     "s_all": [
+      8.667844295501709,
+      8.629188537597656,
+      8.61299204826355
+     ]
+    }
+   ]
+  },
+  {
+   "name": "r1distill",
+   "archive_bytes": 7975839320,
+   "orig_bytes": 16060556376,
+   "held_bytes": 7975796272,
+   "added_bytes": 7987084800,
+   "total_bytes_now": 31764876800,
+   "pool_bytes": 1486897152,
+   "archive_pct": 49.6610399619695,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "173e863f804a4040",
+   "greedy_sha": "9b821a10bc9e54a5",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 14.671752566793979,
+     "s_all": [
+      8.716869354248047,
+      8.724247455596924,
+      8.728753089904785
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 230.96652839311437,
+     "s_all": [
+      8.889439105987549,
+      8.852716445922852,
+      8.867085695266724
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hermes3",
+   "archive_bytes": 5400433208,
+   "orig_bytes": 16060556376,
+   "held_bytes": 5400390736,
+   "added_bytes": 5408642048,
+   "total_bytes_now": 37173518848,
+   "pool_bytes": 1486897152,
+   "archive_pct": 33.62544286491909,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "3a7b0e3e33b13922",
+   "greedy_sha": "56bf6fc683114852",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 15.198625487417791,
+     "s_all": [
+      8.40229845046997,
+      8.421814203262329,
+      8.423470735549927
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 239.6833686601592,
+     "s_all": [
+      8.54460620880127,
+      8.548355340957642,
+      8.536745309829712
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tulu3",
+   "archive_bytes": 6108627436,
+   "orig_bytes": 16060687448,
+   "held_bytes": 6108584816,
+   "added_bytes": 7163744256,
+   "total_bytes_now": 44337263104,
+   "pool_bytes": 1486962688,
+   "archive_pct": 38.03465733193565,
+   "tensors_checked": 291,
+   "tensors_differing": 0,
+   "logits_sha": "cf0e4bddfb1ffe5c",
+   "greedy_sha": "39a6e35df46cead3",
+   "decode_errors": 0,
+   "logits_equal_plain": true,
+   "greedy_equal_plain": true,
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 16.296342012124175,
+     "s_all": [
+      7.864222764968872,
+      7.854523420333862,
+      7.848694086074829
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 256.1465300513606,
+     "s_all": [
+      7.941933870315552,
+      7.995802879333496,
+      7.9954235553741455
+     ]
+    }
+   ]
+  }
+ ],
+ "plain": {
+  "instruct": {
+   "logits_sha": "30c3623a4c0292e0",
+   "greedy_sha": "59878eb40263cf5d",
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 32.39266501997545,
+     "s_all": [
+      3.951511859893799,
+      4.2012903690338135,
+      3.9377033710479736
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 519.7940530024538,
+     "s_all": [
+      4.091089963912964,
+      3.9400219917297363,
+      3.926856517791748
+     ]
+    }
+   ]
+  },
+  "r1distill": {
+   "logits_sha": "173e863f804a4040",
+   "greedy_sha": "9b821a10bc9e54a5",
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 31.933277306795734,
+     "s_all": [
+      4.008357763290405,
+      3.867791175842285,
+      4.078786611557007
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 502.6591451745086,
+     "s_all": [
+      4.115009784698486,
+      4.074331521987915,
+      3.987062454223633
+     ]
+    }
+   ]
+  },
+  "hermes3": {
+   "logits_sha": "3a7b0e3e33b13922",
+   "greedy_sha": "56bf6fc683114852",
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 32.30715764171569,
+     "s_all": [
+      3.95192289352417,
+      4.01897120475769,
+      3.961970329284668
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 527.5020794425409,
+     "s_all": [
+      3.870816230773926,
+      3.892150402069092,
+      3.882449150085449
+     ]
+    }
+   ]
+  },
+  "tulu3": {
+   "logits_sha": "cf0e4bddfb1ffe5c",
+   "greedy_sha": "39a6e35df46cead3",
+   "throughput": [
+    {
+     "batch": 1,
+     "new_tokens": 128,
+     "tok_s": 32.74290922696871,
+     "s_all": [
+      3.949383020401001,
+      3.90924334526062,
+      3.846485137939453
+     ]
+    },
+    {
+     "batch": 16,
+     "new_tokens": 128,
+     "tok_s": 519.7908761907402,
+     "s_all": [
+      3.9260754585266113,
+      3.9400460720062256,
+      3.980781316757202
+     ]
+    }
+   ]
+  }
+ },
+ "base_bytes": 16060559360,
+ "base_throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "tok_s": 32.398150121694265,
+   "s_all": [
+    3.904651403427124,
+    4.004321098327637,
+    3.95084285736084
+   ]
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "tok_s": 521.6851464661939,
+   "s_all": [
+    3.8900461196899414,
+    3.932555913925171,
+    3.9257395267486572
+   ]
+  }
+ ],
+ "turns": {
+  "rounds": 3,
+  "models": 4,
+  "new_tokens_each": 32,
+  "tok_s": 15.232037929649707
+ },
+ "total_bytes": 43286592000,
+ "done": true
+}

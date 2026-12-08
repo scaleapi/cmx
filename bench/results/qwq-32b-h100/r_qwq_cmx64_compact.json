@@ -1,0 +1,88 @@
+{
+ "mode": "cmx",
+ "label": "qwq_cmx64_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "archive_bytes": 43377108480,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 64,
+ "shared_buffer_bytes": 2532345856,
+ "buffers": 2,
+ "groups": 66,
+ "archive_pct": 66.19645537317243,
+ "load_s": 137.13169765472412,
+ "weights_gpu_bytes": 45970100224,
+ "tensors_checked": 771,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.1253016357421875,
+ "decode_pass_s_median": 0.12532532882690428,
+ "decoded_bytes_per_pass": 65527742464,
+ "decode_pass_gbps": 522.9599923086848,
+ "median_group_bytes": 975210496,
+ "median_group_s": 0.0018727615356445315,
+ "median_group_gbps": 520.7339415289574,
+ "largest_group_gbps": 557.5317486072622,
+ "decode_errors_after": 0,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 38050391040,
+ "kv_capacity_tokens": 145150,
+ "weights_gpu_bytes_after_forward": 45970103296,
+ "greedy_sha": "fc52a493b570b009",
+ "greedy_text": ":\nFirst law: Energy can neither be created nor destroyed. It can only change forms. In any process, the total energy of the universe remains constant.\nSecond law: The entropy of an isolated system not",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 23.01050305366516,
+   "tok_s": 5.562677169702811,
+   "ms_per_step": 179.76955510675907,
+   "peak_bytes": 46210512896
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 24.34489417076111,
+   "tok_s": 84.12441580706087,
+   "ms_per_step": 190.19448570907116,
+   "peak_bytes": 49816554496
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 28.250080823898315,
+   "tok_s": 289.9814712413117,
+   "ms_per_step": 220.7037564367056,
+   "peak_bytes": 61355948032
+  },
+  {
+   "batch": 96,
+   "new_tokens": 128,
+   "s": 31.0365469455719,
+   "tok_s": 395.92033294003977,
+   "ms_per_step": 242.47302301228046,
+   "peak_bytes": 69049072128
+  },
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 33.72279143333435,
+   "tok_s": 485.84352906814,
+   "ms_per_step": 263.4593080729246,
+   "peak_bytes": 76742113792
+  },
+  {
+   "batch": 192,
+   "oom": true
+  },
+  {
+   "batch": 256,
+   "oom": true
+  }
+ ],
+ "done": true
+}

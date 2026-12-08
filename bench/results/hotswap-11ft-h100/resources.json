@@ -1,0 +1,12 @@
+{
+ "mem_total": 2147443200000,
+ "mem_available": 1599881289728,
+ "cgroup_limit": 206158430208,
+ "cgroup_current": 10555392,
+ "usable_ram": 206147874816,
+ "disk_total": 30396777496576,
+ "disk_free": 28929548742656,
+ "n_by_ram": 11,
+ "n_by_disk": 848,
+ "n_fine_tunes": 11
+}

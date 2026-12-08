@@ -1,0 +1,65 @@
+{
+ "mode": "cmx",
+ "label": "cmx256_g1",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 29536665640,
+ "archive_bytes": 19539034154,
+ "group_layers": 1,
+ "shared_buffer_bytes": 1555824640,
+ "groups": 42,
+ "archive_pct": 66.15179381500423,
+ "load_s": 24.74837827682495,
+ "weights_gpu_bytes": 21097500672,
+ "tensors_checked": 443,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.08971356964111328,
+ "decode_pass_s_median": 0.08973947143554688,
+ "decoded_bytes_per_pass": 29536604160,
+ "decode_pass_gbps": 329.23229203962234,
+ "median_group_bytes": 660623872,
+ "median_group_s": 0.0018887680053710938,
+ "median_group_gbps": 349.7644338115546,
+ "largest_group_gbps": 479.0543918690565,
+ "decode_errors_after": 0,
+ "logits_sha": "725113b90aead992",
+ "greedy_sha": "7a775c5f5beccf2e",
+ "greedy_text": " the foundation of the study of thermodynamics. They are the zeroth law, the first law, and the second law. The zeroth law of thermodynamics states that if two systems are in thermal equilibrium with ",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 17.844932317733765,
+   "tok_s": 7.1729047620313695,
+   "ms_per_step": 139.41353373229504,
+   "peak_bytes": 21255399936
+  },
+  {
+   "batch": 4,
+   "new_tokens": 128,
+   "s": 18.233819246292114,
+   "tok_s": 28.07969044138223,
+   "ms_per_step": 142.45171286165714,
+   "peak_bytes": 21393895424
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 18.41108202934265,
+   "tok_s": 111.23735132655436,
+   "ms_per_step": 143.83657835423946,
+   "peak_bytes": 21933271040
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 19.098747968673706,
+   "tok_s": 428.9286404237987,
+   "ms_per_step": 149.20896850526333,
+   "peak_bytes": 24098620416
+  }
+ ],
+ "done": true
+}
