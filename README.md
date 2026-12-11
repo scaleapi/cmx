@@ -22,8 +22,8 @@ table per 64 MiB block and codes it with fast static-table rANS, alone, given a 
 On bfloat16 model weights, `cmx` writes the smallest archives of every lossless coder we compared (ZipNN,
 DFloat11, FM-Delta, BitX), on all 12 models and 5 fine-tune pairs we tested from 0.8B to 72B parameters, and it is
 also the fastest of them on the CPU, so it is both smaller and faster than each of them in every comparison. On the
-GPU it decodes faster than DFloat11, with smaller archives, and it runs models straight from their compressed
-weights.
+GPU its decoder is faster than DFloat11's (with 64 KiB sub-streams), with smaller archives, and it runs models
+straight from their compressed weights at about DFloat11's speed.
 
 | | cmx | prior codecs |
 |---|---:|---:|
@@ -32,7 +32,7 @@ weights.
 | **Compression speed**, weights, 16 CPU threads | **4.2–4.9× faster** | ZipNN |
 | **Qwen2.5-72B-Instruct given its base** (145 GB), 16 x86 threads | **66 s** | 362 s (BitX) |
 | **GPU decode**, Qwen3-14B on one H100 | **571 GB/s at 66.27%** | 529 GB/s at 68.17% (DFloat11) |
-| **Running a model from its compressed weights**, 14B–70B, tokens/s in the same memory | **6–15% faster** | DFloat11 |
+| **Running a model from its compressed weights**, tokens/s | **on par**: 0.96–0.99× with the same decode policy (Qwen3-14B), 1.06–1.15× when cmx decodes the next layer ahead (14B–70B) | DFloat11 |
 | **Silesia** (general data), bits per byte | **1.353** | 1.476 (zpaq `-m5`), 1.829 (`xz -9e`); paq8px and precomp + cmix are smaller (1.045, 1.067) |
 
 - **Fine-tunes shrink to 30–44% of their size.** Given its base model, a fine-tune is 4.7–5.1 percentage points
@@ -44,9 +44,10 @@ weights.
   the base cmx decodes at 275 GB/s. The GPU pays off when weights stay on the GPU: for file-to-file use, the CPU
   path is faster end to end.
 - **Runs models from compressed weights.** Models in transformers and vLLM run straight from their archives, each
-  layer decoded bit for bit just before it runs: 6–15% faster than DFloat11 in the same memory (Qwen3-14B,
-  QwQ-32B, Llama-3.3-70B), and 30–67% slower than plain bfloat16 at batch 1, in exchange for 14% to 2.4× more room
-  for the KV cache. For many fine-tunes of one base, converting each to bfloat16 when it is needed halves the cost
+  layer decoded bit for bit just before it runs. That runs at about DFloat11's speed (1–4% slower with the same
+  decode policy on Qwen3-14B; 6–15% faster when cmx decodes the next layer ahead, from Qwen3-14B to Llama-3.3-70B),
+  and 30–67% slower than plain bfloat16 at batch 1, in exchange for 14% to 2.4× more room for the KV cache. Loading
+  takes longer than with DFloat11. For many fine-tunes of one base, converting each to bfloat16 when it is needed halves the cost
   of swapping one in. [Details](#running-a-model-from-its-compressed-weights-gpu).
 - **Pareto-optimal on general data.** Averaged over the 7 benchmarks on which paq8px was also run (geometric
   mean, strongest setting of each codec, one thread), no codec is both smaller and faster than cmx: paq8px is 15%
@@ -228,9 +229,19 @@ generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 | Llama-3.3-70B, DFloat11, 2 GPUs | 101.4 GB | 205k | 3.0 | 46 | 157 | 264 |
 | **Llama-3.3-70B, cmx, 2 GPUs** | **101.0 GB** | 204k | **3.5** | **53** | **176** | out of memory |
 
-- **Against DFloat11:** cmx is 6–10% faster on one H100 and 12–15% faster on Llama-3.3-70B, in about the same GPU
-  memory (KV cache for 380k against 382k tokens on Qwen3-14B). At batch 128 on Llama-3.3-70B, cmx runs out of
-  memory while DFloat11 just fits (151 of 160 GB); cmx's peak is already 1.3 GB higher at batch 64.
+- **Against DFloat11:** the two run at about the same speed. In the table, cmx is 6–10% faster on one H100 and
+  12–15% faster on Llama-3.3-70B, but cmx decodes the next layer on a second CUDA stream while the current one
+  runs, and DFloat11 decodes each layer when it is needed. With the same policy (both on demand, cmx with 64 KiB
+  sub-streams), cmx is 1–4% slower on Qwen3-14B: 9.0 against 9.1 tok/s at batch 1 and 524 against 544 at batch 64
+  (`bench/results/qwen3-14b-h100-prefetch/`). With the default 256 KiB sub-streams it is slower still (7.9 tok/s
+  at batch 1, even decoding ahead). Decoding ahead could be added to DFloat11 too.
+- **Memory and loading against DFloat11:** cmx's archives are smaller, but its decode buffers and parse tables
+  leave slightly less room for the KV cache: 380k against 382k tokens on Qwen3-14B, 144k against 145k on QwQ-32B
+  and 204k against 205k on Llama-3.3-70B. At batch 128 on Llama-3.3-70B, cmx runs out of memory while DFloat11
+  just fits (151 of 160 GB); cmx's peak is already 1.3 GB higher at batch 64. Loading is much slower: 64 s against
+  5 s for DFloat11 (and 7 s for bfloat16) on Qwen3-14B, 146 s against 13 s on QwQ-32B and 292 s against 10 s on
+  Llama-3.3-70B. These loads include checking every segment's checksum (`verify=True`, the default); how much of
+  the time that takes has not been measured.
   *The weights column counts PyTorch's allocator only, not the parse tables `libcmxgpu` allocates; the KV-cache
   column comes from the free memory after loading and counts everything.
 - **Against bfloat16:** both compressed formats cost speed: 0.69x at batch 1 on Qwen3-14B. The decoder runs at about
@@ -268,10 +279,15 @@ Results, a two-tier variant, and caveats are in `bench/results/hotswap-11ft-h100
 `bench/results/hotswap-transcode-h100/`. One caveat: the compressed copy held during a miss is not counted in the
 budget.
 
-**Decoding inside the matmul does not pay off.** `gpu/fused_probe.cu` measures the decoder with its output kept in
-registers or shared memory, never written to HBM (`bench/results/fused-bound-h100/`). That gains only about 11%:
-the decoder is limited by its own instructions, not by memory. A fused decode-and-matmul would be at least 3.4x
-slower than plain bfloat16 at batch 1, and would only break even at about batch 1024.
+**For this decoder, decoding inside the matmul does not pay off at equal batch size.** `gpu/fused_probe.cu`
+measures cmx's rANS decoder with its output kept in registers or shared memory, never written to HBM
+(`bench/results/fused-bound-h100/`). That gains only about 11%: the decoder is limited by its own instructions, not
+by memory. A fused decode-and-matmul built on it would be at least 3.4x slower than plain bfloat16 at batch 1, and
+would only break even at about batch 1024. This is a bound for cmx's decoder, not for fused designs in general:
+ZipServ (Fan et al., ASPLOS 2026, arXiv 2603.17435) fuses a fixed-length code into the matmul and reports 1.22×
+over vLLM end to end, and Tan et al. (ISCA 2026, arXiv 2606.15789) fuse rANS tiles into the matmul and report
+higher throughput at a fixed memory budget, through larger batches, which is a different measure from time per
+step at equal batch. We have not run either.
 
 ## General-data settings (environment variables, read when compressing)
 
