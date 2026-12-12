@@ -1,0 +1,93 @@
+{
+ "mode": "cmx",
+ "label": "qwq_long_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "archive_bytes": 43477086692,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 64,
+ "shared_buffer_bytes": 2532345856,
+ "buffers": 2,
+ "groups": 66,
+ "archive_pct": 66.34902901122392,
+ "gpu_alloc_after_load": [
+  46064724480
+ ],
+ "gpu_free_after_load": [
+  37843304448
+ ],
+ "load_s": 192.5554699897766,
+ "weights_gpu_bytes": 46064724480,
+ "tensors_checked": 771,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.11874905395507812,
+ "decode_pass_s_median": 0.11927952194213867,
+ "decoded_bytes_per_pass": 65527742464,
+ "decode_pass_gbps": 551.8169642748367,
+ "median_group_bytes": 975210496,
+ "median_group_s": 0.0017808128356933592,
+ "median_group_gbps": 547.6209944434178,
+ "largest_group_gbps": 575.0184863296681,
+ "decode_errors_after": 0,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 37876075008,
+ "kv_capacity_tokens": 144485,
+ "weights_gpu_bytes_after_forward": 46064727552,
+ "greedy_sha": "fc52a493b570b009",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 18.470258474349976,
+   "s_all": [
+    18.500611782073975,
+    18.392523527145386,
+    18.470258474349976
+   ],
+   "tok_s": 6.930060030169919,
+   "ms_per_step": 144.29889433085918,
+   "peak_bytes": 47026356224,
+   "peak_per_gpu": [
+    47026373632
+   ]
+  },
+  {
+   "batch": 8,
+   "new_tokens": 128,
+   "s": 20.69934844970703,
+   "s_all": [
+    20.705721378326416,
+    20.69934844970703,
+    20.686742544174194
+   ],
+   "tok_s": 49.47015614950398,
+   "ms_per_step": 161.71365976333618,
+   "peak_bytes": 53757641728,
+   "peak_per_gpu": [
+    53757763584
+   ]
+  },
+  {
+   "batch": 32,
+   "new_tokens": 128,
+   "s": 27.979520320892334,
+   "s_all": [
+    28.06447696685791,
+    27.979520320892334,
+    27.959803581237793
+   ],
+   "tok_s": 146.392788476131,
+   "ms_per_step": 218.59000250697136,
+   "peak_bytes": 76836397056,
+   "peak_per_gpu": [
+    76836814848
+   ]
+  }
+ ],
+ "done": true
+}

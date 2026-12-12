@@ -1,0 +1,73 @@
+{
+ "mode": "cmx",
+ "label": "l70_compact_split41_run1",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 141107497872,
+ "archive_bytes": 92935721970,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 82,
+ "shared_buffer_bytes": 8015347712,
+ "buffers": 4,
+ "groups": 82,
+ "archive_pct": 65.86164688024084,
+ "gpu_alloc_after_load": [
+  51858496512,
+  49166300160
+ ],
+ "gpu_free_after_load": [
+  32042582016,
+  34750005248
+ ],
+ "load_s": 403.10704922676086,
+ "weights_gpu_bytes": 101024796672,
+ "tensors_checked": 723,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.12477792194113135,
+ "decode_pass_s_median": 0.12483730202075094,
+ "decoded_bytes_per_pass": 141107396608,
+ "decode_pass_gbps": 1130.8683011612638,
+ "median_group_bytes": 1711308800,
+ "median_group_s": 0.002961189579218626,
+ "median_group_gbps": 577.9126105298418,
+ "largest_group_gbps": 575.3323824148515,
+ "decode_errors_after": 0,
+ "logits_sha": "efbbec4af70fa484",
+ "kv_bytes_per_token": 327680,
+ "free_bytes_after_load": 66873582592,
+ "kv_capacity_tokens": 204081,
+ "weights_gpu_bytes_after_forward": 101024799744,
+ "greedy_sha": "f489daba8db96d6d",
+ "throughput": [
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 46.552433252334595,
+   "s_all": [
+    46.52545118331909,
+    46.59138464927673,
+    46.552433252334595
+   ],
+   "tok_s": 175.9736157204881,
+   "ms_per_step": 363.690884783864,
+   "peak_bytes": 126829479424,
+   "peak_per_gpu": [
+    65164214784,
+    61665592320
+   ]
+  },
+  {
+   "batch": 128,
+   "oom": true,
+   "oom_msg": "CUDA out of memory. Tried to allocate 3.50 GiB. GPU 0 has a total capacity of 79.18 GiB of which 2.33 GiB is free. Including non-PyTorch memory, this process has 76.83 GiB memory in use. Of the allocated memory 68.83 GiB is allocated by PyTorch, and 7.00 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs",
+   "peak_per_gpu": [
+    77395854336,
+    49166300160
+   ]
+  }
+ ],
+ "done": true
+}
