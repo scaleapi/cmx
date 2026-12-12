@@ -792,9 +792,11 @@ def load_model(model_dir, archive_paths, device="cuda", refs=None, group_layers=
     first = {src for src, ns in srcs if layer_of(src) is None and any("embed" in n for n in ns)}
     last = sum(nbytes(s) for s, _ in srcs if layer_of(s) is None and s not in first)
     # balance what each device holds: the coded layers at about their compressed share, the first device's embedding
-    # and the last device's output head, each with a buffer to decode it into (and the logits on the last one)
+    # and the last device's output head, each with a buffer to decode it into.  (The logits are not counted: generate
+    # keeps only the last position's, and counting them put a layer too many on the first device, which ran out of
+    # memory first.)
     share = 0.7
-    total = sum(lbytes.values()) * share + sum(nbytes(s) for s in first) * (1 + share) + last * (2 + share)
+    total = sum(lbytes.values()) * share + sum(nbytes(s) for s in first) * (1 + share) + last * (1 + share)
     acc = sum(nbytes(s) for s in first) * (1 + share); ldev, k = {}, 0
     for i in sorted(lbytes):
         while k < len(devs) - 1 and acc >= total * (k + 1) / len(devs): k += 1

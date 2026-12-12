@@ -1,0 +1,64 @@
+{
+ "mode": "cmx",
+ "label": "l70_compact_split41_expand",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 141107497872,
+ "archive_bytes": 92935721970,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 82,
+ "shared_buffer_bytes": 8015347712,
+ "buffers": 4,
+ "groups": 82,
+ "archive_pct": 65.86164688024084,
+ "gpu_alloc_after_load": [
+  51853221376,
+  49164806144
+ ],
+ "gpu_free_after_load": [
+  32092913664,
+  34789851136
+ ],
+ "load_s": 376.4754240512848,
+ "weights_gpu_bytes": 101018027520,
+ "tensors_checked": 723,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.1236688700000741,
+ "decode_pass_s_median": 0.12470162649970007,
+ "decoded_bytes_per_pass": 141107396608,
+ "decode_pass_gbps": 1141.0098322068882,
+ "median_group_bytes": 1711308800,
+ "median_group_s": 0.002957654400051979,
+ "median_group_gbps": 578.6033689297589,
+ "largest_group_gbps": 575.9222141370856,
+ "decode_errors_after": 0,
+ "logits_sha": "efbbec4af70fa484",
+ "kv_bytes_per_token": 327680,
+ "free_bytes_after_load": 66880351744,
+ "kv_capacity_tokens": 204102,
+ "weights_gpu_bytes_after_forward": 101018030592,
+ "greedy_sha": "f489daba8db96d6d",
+ "throughput": [
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 56.28661847114563,
+   "s_all": [
+    56.268232583999634,
+    56.30077052116394,
+    56.28661847114563
+   ],
+   "tok_s": 291.08161842053056,
+   "ms_per_step": 439.73920680582523,
+   "peak_bytes": 152627379712,
+   "peak_per_gpu": [
+    78464648704,
+    74163386368
+   ]
+  }
+ ],
+ "done": true
+}
