@@ -27,15 +27,21 @@ stopped before it ran.
 
 ## Llama-3.3-70B on two GPUs: the layer split
 
-`load_model(device_map=[...])` used to put 41 of the 80 layers on the first GPU and 39 on the second, because it
-counted the output head twice (for logits that generation no longer materializes). The first GPU, which also holds the
-embedding, then ran out of memory first: in compact mode batch 128 failed on GPU 0 (77.4 GB) while GPU 1 stayed at
-49.2 GB (`r_l70_compact_split41_run1.json`), and only one buffer fitted it (`r_l70_sync_run1.json`, `_run2`). The
-split is now even (40/40), and compact mode runs batch 128 with peaks of 77.1 and 75.6 GB
-(`r_l70_compact_split40.json`; these runs moved the layer with a test switch in the job's copy of `cmx_torch.py`,
-which gives the same split as the fix). PyTorch's `expandable_segments:True` alone also fits batch 128 at the old
-split, with 0.7 GB to spare (`r_l70_compact_split41_expand.json`); with the even split it changes nothing
-(`r_l70_compact_split40_expand.json`). Batch 192 runs out of memory in every mode, as it does for DFloat11.
+`load_model(device_map=[...])` used to put 41 of the 80 layers on the first GPU and 39 on the second. The first GPU,
+which also holds the embedding, then ran out of memory first: in compact mode batch 128 failed on GPU 0 (77.4 GB) while
+GPU 1 stayed at 49.2 GB (`r_l70_compact_split41_run1.json`), and only one buffer fitted it (`r_l70_sync_run1.json`,
+`_run2`). Two things put the extra layer there: the output head was counted twice (for logits that generation no
+longer materializes), and a layer went to the first GPU whenever it started below the halfway mark, so the final
+norm's 16 KB on the last GPU was enough to move a whole layer. Dropping the double count alone still gave 41/39 (same
+memory and out-of-memory result, `r_l70_compact_split41_run2.json`). The split is now `cmx_torch.split_layers`, which
+puts each layer on the device its middle falls on, and gives 40/40.
+
+With it, compact mode runs batch 128 with peaks of 77.1 and 75.6 GB (`r_l70_compact_split40_fixed.json`, this
+commit's code: 3.49, 52.6, 176.5 and 291.5 tokens/s at batches 1, 16, 64 and 128). The earlier runs that moved the
+layer with a test switch in the job's copy of `cmx_torch.py` gave the same numbers (`r_l70_compact_split40.json`).
+PyTorch's `expandable_segments:True` alone also fits batch 128 at the old split, with 0.7 GB to spare
+(`r_l70_compact_split41_expand.json`); with the even split it changes nothing (`r_l70_compact_split40_expand.json`).
+Batch 192 runs out of memory in every mode, as it does for DFloat11.
 
 Against DFloat11 (`../final-warm-h100/r_l70_df11.json`: 3.03, 45.9, 157.1 and 264.3 tokens/s at batches 1, 16, 64 and
 128), compact mode with the even split is 15%, 15%, 12% and 10% faster.

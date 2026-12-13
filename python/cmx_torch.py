@@ -736,6 +736,19 @@ def load_plain(model_dir, files, device="cuda", model=None):
     return model
 
 
+def split_layers(layer_bytes, first_bytes, last_bytes, devs, share=0.7):
+    """The device of each layer (in order) when a model is spread over devs: what each device holds is balanced, the
+    coded layers counted at about their compressed share, the embedding (first_bytes, on the first device) and the
+    output head (last_bytes, on the last) each with a buffer to decode it into.  Each layer goes to the device its
+    middle falls on, so that a near tie (the last device's few extra bytes of norm) does not move a whole layer."""
+    total = sum(layer_bytes) * share + (first_bytes + last_bytes) * (1 + share)
+    acc, k, out = first_bytes * (1 + share), 0, []
+    for b in layer_bytes:
+        while k < len(devs) - 1 and acc + b * share / 2 >= total * (k + 1) / len(devs): k += 1
+        out.append(devs[k]); acc += b * share
+    return out
+
+
 def load_model(model_dir, archive_paths, device="cuda", refs=None, group_layers=1, keep_below=1 << 20, prefetch=False,
                device_map=None, pool=None, model=None, compressed_layers=None, gpu_budget=None, verify=True):
     """A transformers causal LM (config from model_dir) whose weights are decoded from the archives (one per safetensors
@@ -791,16 +804,8 @@ def load_model(model_dir, archive_paths, device="cuda", refs=None, group_layers=
         if layer_of(src) is not None: lbytes[layer_of(src)] = lbytes.get(layer_of(src), 0) + nbytes(src)
     first = {src for src, ns in srcs if layer_of(src) is None and any("embed" in n for n in ns)}
     last = sum(nbytes(s) for s, _ in srcs if layer_of(s) is None and s not in first)
-    # balance what each device holds: the coded layers at about their compressed share, the first device's embedding
-    # and the last device's output head, each with a buffer to decode it into.  (The logits are not counted: generate
-    # keeps only the last position's, and counting them put a layer too many on the first device, which ran out of
-    # memory first.)
-    share = 0.7
-    total = sum(lbytes.values()) * share + sum(nbytes(s) for s in first) * (1 + share) + last * (1 + share)
-    acc = sum(nbytes(s) for s in first) * (1 + share); ldev, k = {}, 0
-    for i in sorted(lbytes):
-        while k < len(devs) - 1 and acc >= total * (k + 1) / len(devs): k += 1
-        ldev[i] = devs[k]; acc += lbytes[i] * share
+    ldev = dict(zip(sorted(lbytes), split_layers([lbytes[i] for i in sorted(lbytes)],
+                                                 sum(nbytes(s) for s in first), last, devs)))
     dev_of = lambda src: ldev[layer_of(src)] if layer_of(src) is not None else (devs[0] if src in first else devs[-1])
     keyed, resident_items = {}, []
     for src, ns in srcs:
