@@ -1,0 +1,115 @@
+{
+ "mode": "cmx",
+ "label": "l70_compact_split40",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 141107497872,
+ "archive_bytes": 92935721970,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 82,
+ "shared_buffer_bytes": 8015347712,
+ "buffers": 4,
+ "groups": 82,
+ "archive_pct": 65.86164688024084,
+ "gpu_alloc_after_load": [
+  50732134912,
+  50292661760
+ ],
+ "gpu_free_after_load": [
+  33177141248,
+  33615446016
+ ],
+ "load_s": 385.72377347946167,
+ "weights_gpu_bytes": 101024796672,
+ "tensors_checked": 723,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.12207158000001073,
+ "decode_pass_s_median": 0.12208883600033005,
+ "decoded_bytes_per_pass": 141107396608,
+ "decode_pass_gbps": 1155.9397904736516,
+ "median_group_bytes": 1711308800,
+ "median_group_s": 0.0029566785999122656,
+ "median_group_gbps": 578.7943268675805,
+ "largest_group_gbps": 575.9597520748723,
+ "decode_errors_after": 0,
+ "logits_sha": "efbbec4af70fa484",
+ "kv_bytes_per_token": 327680,
+ "free_bytes_after_load": 66873582592,
+ "kv_capacity_tokens": 204081,
+ "weights_gpu_bytes_after_forward": 101024799744,
+ "greedy_sha": "f489daba8db96d6d",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 36.64309358596802,
+   "s_all": [
+    36.64932990074158,
+    36.64309358596802,
+    36.63721323013306
+   ],
+   "tok_s": 3.4931548478487606,
+   "ms_per_step": 286.27416864037514,
+   "peak_bytes": 101428008448,
+   "peak_per_gpu": [
+    50937949184,
+    50490064384
+   ]
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 38.87981367111206,
+   "s_all": [
+    38.87981367111206,
+    38.87308645248413,
+    38.88459300994873
+   ],
+   "tok_s": 52.67514956023764,
+   "ms_per_step": 303.748544305563,
+   "peak_bytes": 107475982848,
+   "peak_per_gpu": [
+    54025017344,
+    53451042304
+   ]
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 46.42147994041443,
+   "s_all": [
+    46.42147994041443,
+    46.42470455169678,
+    46.4125611782074
+   ],
+   "tok_s": 176.47003091058423,
+   "ms_per_step": 362.6678120344877,
+   "peak_bytes": 126829561344,
+   "peak_per_gpu": [
+    63903635456,
+    62926171648
+   ]
+  },
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 56.20147109031677,
+   "s_all": [
+    56.24016833305359,
+    56.20147109031677,
+    56.16516423225403
+   ],
+   "tok_s": 291.5226182188473,
+   "ms_per_step": 439.0739928930998,
+   "peak_bytes": 152634476544,
+   "peak_per_gpu": [
+    77075126784,
+    75559677440
+   ]
+  }
+ ],
+ "done": true
+}

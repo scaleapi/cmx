@@ -115,6 +115,9 @@ else:
     res["df11_bytes"] = sum(os.path.getsize(f) for f in glob.glob(os.path.join(a.df11, "*.safetensors")))
     res["df11_pct"] = 100 * res["df11_bytes"] / orig_bytes
 model.eval(); sync()
+if CUDA:
+    res["gpu_alloc_after_load"] = [torch.cuda.memory_allocated(i) for i in range(torch.cuda.device_count())]
+    res["gpu_free_after_load"] = [torch.cuda.mem_get_info(i)[0] for i in range(torch.cuda.device_count())]
 from transformers import GenerationConfig                   # the same generation loop in every mode: greedy, the
 model.generation_config = GenerationConfig(eos_token_id=model.config.eos_token_id, pad_token_id=0)   # model's own end token
 res["load_s"] = time.time() - t0
@@ -196,15 +199,16 @@ for B in [int(b) for b in a.batches.split(",")]:
         kw = dict(attention_mask=am, do_sample=False, pad_token_id=eos, use_cache=True)
         # warm-up: one full-length run (the first one at a batch size runs at about half speed), then the median of reps
         reset_peak(); model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw); sync(); peak = mem(True)
+        peak_gpu = [torch.cuda.max_memory_allocated(i) for i in range(torch.cuda.device_count())]   # read with peak, after warm-up
         ts = []
         for _ in range(a.timed_reps):
             sync(); t = time.time()
             o = model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw)
             sync(); ts.append(time.time() - t)
         t = statistics.median(ts); new = o.shape[1] - a.prompt_len
-        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "tok_s_min": B * new / max(ts),
-             "tok_s_max": B * new / min(ts), "ms_per_step": 1e3 * t / new, "peak_bytes": peak}
-    except torch.cuda.OutOfMemoryError:
-        r = {"batch": B, "oom": True}; torch.cuda.empty_cache()
+        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "ms_per_step": 1e3 * t / new, "peak_bytes": peak, "peak_per_gpu": peak_gpu}
+    except torch.cuda.OutOfMemoryError as e:
+        r = {"batch": B, "oom": True, "oom_msg": str(e)[:500],
+             "peak_per_gpu": [torch.cuda.max_memory_allocated(i) for i in range(torch.cuda.device_count())]}; torch.cuda.empty_cache()
     res["throughput"].append(r); print(r, flush=True); save()
 res["done"] = True; save()

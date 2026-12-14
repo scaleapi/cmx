@@ -326,4 +326,11 @@ with tempfile.TemporaryDirectory() as root:
     m = cmx_torch.load_model(d, [arc], device="cpu", keep_below=1 << 16, pool=pool, verify=False)
     w = weakref.ref(m.cmx); n1 = len(pool.models); del m; gc.collect()
     check(n1 == 1 and w() is None and len(pool.models) == 0 and pool.owner is None, "a model dropped by its user leaves its pool and is freed")
+# the layer split over GPUs, at Llama-3.3-70B's sizes: 40 and 40 layers on two (41 and 39 overflowed the first GPU),
+# and the embedding's and the output head's devices get fewer layers than the middle ones on four
+h, L = 8192, 2 * (8192 * 8192 * 2 + 2 * 8192 * 1024 + 3 * 8192 * 28672 + 2 * 8192); E = 128256 * h * 2
+two, four = cmx_torch.split_layers([L] * 80, E, E + 2 * h, [0, 1]), cmx_torch.split_layers([L] * 80, E, E + 2 * h, [0, 1, 2, 3])
+c4 = [four.count(d) for d in range(4)]
+check([two.count(0), two.count(1)] == [40, 40] and sorted(two) == two and sum(c4) == 80 and c4[0] < c4[1] and c4[3] < c4[2],
+      f"layer split, Llama-3.3-70B sizes: {two.count(0)}/{two.count(1)} on two devices, {c4} on four")
 print("torch_emu:", "all passed" if not fails else f"{fails} failed"); sys.exit(1 if fails else 0)

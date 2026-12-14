@@ -1,0 +1,133 @@
+{
+ "mode": "cmx",
+ "label": "q14_compact_a",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 29536665640,
+ "archive_bytes": 19617892602,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 40,
+ "shared_buffer_bytes": 2216448512,
+ "buffers": 2,
+ "groups": 42,
+ "archive_pct": 66.41877875149349,
+ "gpu_alloc_after_load": [
+  21884330496
+ ],
+ "gpu_free_after_load": [
+  62203822080
+ ],
+ "load_s": 83.59805178642273,
+ "weights_gpu_bytes": 21884330496,
+ "tensors_checked": 443,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.05333964920043945,
+ "decode_pass_s_median": 0.05339235305786133,
+ "decoded_bytes_per_pass": 29536604160,
+ "decode_pass_gbps": 553.7457520391165,
+ "median_group_bytes": 660623872,
+ "median_group_s": 0.001201734447479248,
+ "median_group_gbps": 549.7253352316906,
+ "largest_group_gbps": 574.4489294148558,
+ "decode_errors_after": 0,
+ "logits_sha": "725113b90aead992",
+ "kv_bytes_per_token": 163840,
+ "free_bytes_after_load": 62213755392,
+ "kv_capacity_tokens": 379722,
+ "weights_gpu_bytes_after_forward": 21884333568,
+ "greedy_sha": "7a775c5f5beccf2e",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 8.662199020385742,
+   "s_all": [
+    8.662199020385742,
+    8.638570070266724,
+    8.86649775505066
+   ],
+   "tok_s": 14.776848199719607,
+   "ms_per_step": 67.67342984676361,
+   "peak_bytes": 22042953728,
+   "peak_per_gpu": [
+    22042958848
+   ]
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 9.361705303192139,
+   "s_all": [
+    9.361705303192139,
+    9.360921382904053,
+    9.371627807617188
+   ],
+   "tok_s": 218.76356215802653,
+   "ms_per_step": 73.13832268118858,
+   "peak_bytes": 24422161408,
+   "peak_per_gpu": [
+    24422238208
+   ]
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 11.504140615463257,
+   "s_all": [
+    11.587735414505005,
+    11.470542192459106,
+    11.504140615463257
+   ],
+   "tok_s": 712.091435060238,
+   "ms_per_step": 89.8760985583067,
+   "peak_bytes": 32035686400,
+   "peak_per_gpu": [
+    32035932160
+   ]
+  },
+  {
+   "batch": 128,
+   "new_tokens": 128,
+   "s": 14.36862063407898,
+   "s_all": [
+    14.364764928817749,
+    14.380566358566284,
+    14.36862063407898
+   ],
+   "tok_s": 1140.2625497078693,
+   "ms_per_step": 112.25484870374203,
+   "peak_bytes": 42187196928,
+   "peak_per_gpu": [
+    42187524608
+   ]
+  },
+  {
+   "batch": 256,
+   "new_tokens": 128,
+   "s": 20.028759241104126,
+   "s_all": [
+    20.028759241104126,
+    20.01585578918457,
+    20.03453755378723
+   ],
+   "tok_s": 1636.047425881065,
+   "ms_per_step": 156.47468157112598,
+   "peak_bytes": 62490054144,
+   "peak_per_gpu": [
+    62491203072
+   ]
+  },
+  {
+   "batch": 384,
+   "oom": true,
+   "oom_msg": "CUDA out of memory. Tried to allocate 6.38 GiB. GPU 0 has a total capacity of 79.18 GiB of which 4.80 GiB is free. Including non-PyTorch memory, this process has 74.37 GiB memory in use. Of the allocated memory 57.98 GiB is allocated by PyTorch, and 15.47 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/doc",
+   "peak_per_gpu": [
+    68298978816
+   ]
+  }
+ ],
+ "done": true
+}
