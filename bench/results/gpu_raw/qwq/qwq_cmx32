@@ -1,0 +1,97 @@
+{
+ "mode": "cmx",
+ "label": "cmx32",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "cold": false,
+ "load_phases": {
+  "build": 0.5629306731279939,
+  "read": 1.987901474814862,
+  "check": 11.61774503136985,
+  "h2d": 3.578148222528398,
+  "parse": 0.12313050404191017,
+  "decode": 0.12401013751514256,
+  "schedule": 1.1080177500844002e-05,
+  "other": 0.08341221930459142
+ },
+ "verify": true,
+ "archive_bytes": 43477086692,
+ "group_layers": 1,
+ "prefetch": null,
+ "decoded_ahead": 0,
+ "shared_buffer_bytes": 1557135360,
+ "buffers": 1,
+ "groups": 66,
+ "archive_pct": 66.34902901122392,
+ "load_s": 18.07728934288025,
+ "weights_gpu_bytes": 45055959552,
+ "tensors_checked": 771,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.11992880249023438,
+ "decode_pass_s_median": 0.11996902465820312,
+ "decoded_bytes_per_pass": 65527742464,
+ "decode_pass_gbps": 546.3886998232624,
+ "median_group_bytes": 975210496,
+ "median_group_s": 0.0017911104202270507,
+ "median_group_gbps": 544.4725713093541,
+ "largest_group_gbps": 571.4422592726793,
+ "decode_errors_after": 0,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 38920491520,
+ "kv_capacity_tokens": 148469,
+ "weights_gpu_bytes_after_forward": 45089517056,
+ "greedy_sha": "fc52a493b570b009",
+ "greedy_text": ":\nFirst law: Energy can neither be created nor destroyed. It can only change forms. In any process, the total energy of the universe remains constant.\nSecond law: The entropy of an isolated system not",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 19.301422357559204,
+   "s_all": [
+    19.301422357559204,
+    19.309983015060425,
+    19.300352096557617
+   ],
+   "tok_s": 6.63163561880558,
+   "tok_s_min": 6.628695628585951,
+   "tok_s_max": 6.632003362406528,
+   "ms_per_step": 150.79236216843128,
+   "peak_bytes": 45161104896
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 19.95504331588745,
+   "s_all": [
+    19.95174813270569,
+    19.95504331588745,
+    19.97942590713501
+   ],
+   "tok_s": 102.63069679079372,
+   "tok_s_min": 102.50544783014124,
+   "tok_s_max": 102.64764703213339,
+   "ms_per_step": 155.8987759053707,
+   "peak_bytes": 46215766528
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 21.1171236038208,
+   "s_all": [
+    21.119611501693726,
+    21.1171236038208,
+    21.072635889053345
+   ],
+   "tok_s": 387.93162145046074,
+   "tok_s_min": 387.8859229651562,
+   "tok_s_max": 388.7506073341076,
+   "ms_per_step": 164.97752815485,
+   "peak_bytes": 49583756800
+  }
+ ],
+ "done": true
+}

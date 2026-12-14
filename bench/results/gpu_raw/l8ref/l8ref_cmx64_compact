@@ -1,0 +1,85 @@
+{
+ "mode": "cmx",
+ "label": "cmx64_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 16060556376,
+ "cold": false,
+ "load_phases": {
+  "build": 0.3089522300288081,
+  "read": 0.5304380010347813,
+  "check": 3.5605362486094236,
+  "h2d": 0.8228356544859707,
+  "parse": 0.0360527909360826,
+  "decode": 0.03727427660487592,
+  "schedule": 0.917057165177539,
+  "other": 0.043835721211507916
+ },
+ "verify": true,
+ "archive_bytes": 10497176218,
+ "group_layers": 1,
+ "prefetch": "compact",
+ "decoded_ahead": 32,
+ "shared_buffer_bytes": 1486897152,
+ "buffers": 2,
+ "groups": 34,
+ "archive_pct": 65.35997864735492,
+ "load_s": 6.256982088088989,
+ "weights_gpu_bytes": 12024686080,
+ "logits_sha": "9b5761021397842a",
+ "kv_bytes_per_token": 131072,
+ "free_bytes_after_load": 72138411520,
+ "kv_capacity_tokens": 550372,
+ "weights_gpu_bytes_after_forward": 12024689152,
+ "greedy_sha": "a46ed748a480ed8e",
+ "greedy_text": " a set of principles that describe the relationships between heat, work, and energy. They are fundamental to understanding the behavior of energy in the universe and are widely used in physics, chemis",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 5.102643966674805,
+   "s_all": [
+    5.102643966674805,
+    5.104215621948242,
+    5.101690292358398
+   ],
+   "tok_s": 25.085034510728885,
+   "tok_s_min": 25.07731049793373,
+   "tok_s_max": 25.08972373170627,
+   "ms_per_step": 39.86440598964691,
+   "peak_bytes": 12062103040
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 5.277977705001831,
+   "s_all": [
+    5.277796268463135,
+    5.283892393112183,
+    5.277977705001831
+   ],
+   "tok_s": 388.02740641726325,
+   "tok_s_min": 387.59305595807933,
+   "tok_s_max": 388.04074576307323,
+   "ms_per_step": 41.234200820326805,
+   "peak_bytes": 12608974848
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 5.722627639770508,
+   "s_all": [
+    5.722627639770508,
+    5.722132205963135,
+    5.727503776550293
+   ],
+   "tok_s": 1431.5102284601066,
+   "tok_s_min": 1430.2915056188906,
+   "tok_s_max": 1431.634171517913,
+   "ms_per_step": 44.70802843570709,
+   "peak_bytes": 14353851392
+  }
+ ],
+ "done": true
+}

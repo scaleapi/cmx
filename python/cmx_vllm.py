@@ -12,6 +12,13 @@ archive's tensors decoded one after another.  A forward pre-hook on each decoder
 which vLLM applies through its logits processor without calling it, is decoded by a hook on the logits processor.
 "prefetch": None (decode each layer when it runs), "compact" or "fast" (see cmx_torch.CompressedModel.enable_prefetch).
 In a CUDA graph the decode kernels are captured with the layers (the hooks launch them on the capturing stream).
+
+Tensor parallelism: each rank attaches its own archives, made from the shards vLLM itself saves for that rank
+(bench/save_tp_shards.py: vLLM's sharded-state files model-rank-R-part-P.safetensors, its own parameter names, each
+compressed to model-rank-R-part-P.cmx); the archives directory holds every rank's.
+
+For `vllm serve` (several processes), install the entry point vllm.general_plugins: cmx = cmx_vllm:register, so
+that every process imports this module (bench/goodput_bench.py does it in a job).
 """
 import glob, os, re
 import torch
@@ -22,6 +29,13 @@ from vllm.model_executor.model_loader.base_loader import BaseModelLoader
 
 FUSED = {"qkv_proj": ("q_proj", "k_proj", "v_proj"), "gate_up_proj": ("gate_proj", "up_proj")}
 LAYER = re.compile(r"^(.*\.layers)\.(\d+)\.")
+
+
+RANKED = re.compile(r"model-rank-(\d+)-part-\d+\.cmx$")
+
+
+def register():
+    """vLLM general-plugin entry point: importing this module registers the loader"""
 
 
 def sources(vname):
@@ -44,7 +58,8 @@ def attach(model, archive_paths, device, prefetch=None, keep_below=1 << 20, pool
     for n, p in model.named_parameters(remove_duplicate=False): names.setdefault(id(p), (p, []))[1].append(n)
     keyed, resident = {}, []
     for p, ns in names.values():
-        src = next((sources(n) for n in ns if all(x in where for x in (sources(n) if isinstance(sources(n), tuple) else (sources(n),)))), None)
+        src = next((n for n in ns if n in where), None) or \
+            next((sources(n) for n in ns if all(x in where for x in (sources(n) if isinstance(sources(n), tuple) else (sources(n),)))), None)
         if src is None: raise KeyError(f"no archive holds {ns[0]} ({sources(ns[0])})")
         srcs = src if isinstance(src, tuple) else (src,)
         nb = sum(where[x].tensors[x][3] - where[x].tensors[x][2] for x in srcs)
@@ -142,6 +157,13 @@ class CmxModelLoader(BaseModelLoader):
         extra = dict(self.load_config.model_loader_extra_config or {})
         arcs = sorted(glob.glob(os.path.join(extra["archives"], "*.cmx")))
         if not arcs: raise FileNotFoundError(f"no .cmx archives in {extra['archives']}")
+        from vllm.distributed import get_tensor_model_parallel_rank, get_tensor_model_parallel_world_size
+        tp, ranked = get_tensor_model_parallel_world_size(), [a for a in arcs if RANKED.search(os.path.basename(a))]
+        if tp > 1 or ranked:                       # this rank's archives (of vLLM's own per-rank shards)
+            r = get_tensor_model_parallel_rank()
+            arcs = [a for a in ranked if int(RANKED.search(os.path.basename(a)).group(1)) == r]
+            if not arcs: raise FileNotFoundError(f"tensor parallel size {tp}: no model-rank-{r}-part-*.cmx in {extra['archives']} "
+                                                 "(bench/save_tp_shards.py makes them)")
         dev = cmx_torch._dev(vllm_config.device_config.device)
         old = torch.get_default_dtype(); torch.set_default_dtype(model_config.dtype)
         try:

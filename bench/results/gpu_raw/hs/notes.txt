@@ -1,0 +1,8 @@
+r1: bf16 16060556376, given base 7975839320, alone 10606092476, lora {"matrices": 224, "rel_err_median": 0.9355081915855408, "rel_err_max": 0.9658764600753784, "bytes": 335605112}
+hermes: bf16 16060556376, given base 5400433208, alone 10606433002, lora {"matrices": 224, "rel_err_median": 0.9015030264854431, "rel_err_max": 0.9660449028015137, "bytes": 335605112}
+nemotron: bf16 16060556376, given base 9084167065, alone 10602727656, lora {"matrices": 224, "rel_err_median": 0.9141178727149963, "rel_err_max": 0.9572463035583496, "bytes": 335605112}
+instruct: bf16 16060556376, given base 6220554018, alone 10521677084, lora {"matrices": 224, "rel_err_median": 0.9158902764320374, "rel_err_max": 0.9688454270362854, "bytes": 335605112}
+openmath: bf16 16060556376, given base 8161053340, alone 10363250676, lora {"matrices": 224, "rel_err_median": 0.913273274898529, "rel_err_max": 0.9603073596954346, "bytes": 335605112}
+huatuo: bf16 16060556376, given base 6236781723, alone 10604311006, lora {"matrices": 224, "rel_err_median": 0.916465699672699, "rel_err_max": 0.9688934087753296, "bytes": 335605112}
+skywork: bf16 16060556376, given base 8818900386, alone 10570733292, lora {"matrices": 224, "rel_err_median": 0.9365296363830566, "rel_err_max": 0.9680339097976685, "bytes": 335605112}
+start hs (cmx-oss 3ea9ce7): 1 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free

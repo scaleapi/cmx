@@ -1,0 +1,149 @@
+{
+ "args": {
+  "base": "/tmp/w/base",
+  "ft": [
+   "instruct=/tmp/w/ft_instruct=/tmp/w/ref_instruct=/tmp/w/alone_instruct",
+   "r1=/tmp/w/ft_r1=/tmp/w/ref_r1=/tmp/w/alone_r1"
+  ],
+  "lora": [
+   "instruct=/tmp/w/lora_instruct",
+   "r1=/tmp/w/lora_r1"
+  ],
+  "policy": "lora",
+  "budget_gb": 40.0,
+  "rate": 2.0,
+  "requests": 30,
+  "zipf": 1.0,
+  "seed": 0,
+  "prompt_len": 512,
+  "new_tokens": 128,
+  "slice_s": 10,
+  "repeats": 1,
+  "lora_rank": 64,
+  "out": "/tmp/w/res/h_lora.json"
+ },
+ "policy": "lora",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "trace_counts": {
+  "instruct": 17,
+  "r1": 13
+ },
+ "prepare_s": 4.0531158447265625e-06,
+ "held_outside_bytes": 0,
+ "transient_bytes": 0,
+ "gpu_memory_utilization": 0.4587291202388257,
+ "engine_load_s": 85.5508041381836,
+ "kv_tokens": 137856,
+ "greedy": {
+  "instruct": [
+   44502,
+   197,
+   197,
+   524,
+   614,
+   397,
+   197,
+   197,
+   2691,
+   538,
+   429,
+   2119,
+   4533,
+   12,
+   21,
+   891,
+   298,
+   197,
+   2691,
+   538,
+   429,
+   7581,
+   7090,
+   13986,
+   891,
+   573,
+   197,
+   2691,
+   538,
+   429,
+   7581,
+   24224
+  ],
+  "r1": [
+   2521,
+   488,
+   11,
+   719,
+   279,
+   1176,
+   836,
+   374,
+   539,
+   279,
+   1193,
+   3245,
+   430,
+   13146,
+   13,
+   2100,
+   11,
+   422,
+   499,
+   527,
+   3411,
+   369,
+   264,
+   836,
+   430,
+   374,
+   2225,
+   5016,
+   323,
+   33596,
+   11,
+   499
+  ]
+ },
+ "peak_bytes_after_checks": 37420336640,
+ "runs": [
+  {
+   "duration_s": 16.64927625656128,
+   "tok_s": 230.64065613583065,
+   "lat_p50": 1.3202962866566281,
+   "lat_p90": 1.465050412080661,
+   "lat_p99": 1.497357245226837,
+   "ttft_p50": 0.06616022156408263,
+   "ttft_p90": 0.07619541820254838,
+   "swaps": 0,
+   "swap_s_mean": 0.0,
+   "swap_s_all": []
+  }
+ ],
+ "tok_s_median": 230.64065613583065,
+ "tok_s_range": [
+  230.64065613583065,
+  230.64065613583065
+ ],
+ "lat_p50_median": 1.3202962866566281,
+ "lat_p50_range": [
+  1.3202962866566281,
+  1.3202962866566281
+ ],
+ "lat_p90_median": 1.465050412080661,
+ "lat_p90_range": [
+  1.465050412080661,
+  1.465050412080661
+ ],
+ "ttft_p50_median": 0.06616022156408263,
+ "ttft_p50_range": [
+  0.06616022156408263,
+  0.06616022156408263
+ ],
+ "swap_s_mean_median": 0.0,
+ "swap_s_mean_range": [
+  0.0,
+  0.0
+ ],
+ "peak_bytes": 37420336640,
+ "done": true
+}

@@ -1,0 +1,9 @@
+downloaded in 12 s
+start l8: NVIDIA H100 80GB HBM3, 580.178.04, 192 cpus, 1999 GB RAM, 27T free in /tmp
+versions: 2.13.0+cu130 5.19.0 0.32.0; dfloat11 usable: 0
+dfloat11 unusable:   File "/usr/local/lib/python3.12/dist-packages/dfloat11/dfloat11_utils.py", line 18, in <module>     from dahuffman import HuffmanCodec ModuleNotFoundError: No module named 'dahuffman' 
+s=16: compressed in 11 s to 10570684966 bytes
+s=32: compressed in 10 s to 10521677084 bytes
+s=64: compressed in 11 s to 10497176218 bytes
+s=256: compressed in 11 s to 10478797408 bytes
+done l8

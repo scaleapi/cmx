@@ -1,0 +1,8 @@
+start q14b (cmx-oss 3e81453): NVIDIA H100 80GB HBM3, 580.178.04, 192 cpus, 1999 GB RAM, 27T free in /tmp
+versions: 2.13.0+cu130 4.57.1 vllm 0.32.0 ; dfloat11 usable: 1
+downloaded in 38 s
+s=16: compressed in 17 s to 19708016030 bytes
+s=256: compressed in 17 s to 19539034154 bytes
+s=32: compressed in 16 s to 19617892602 bytes
+done q14b
+s=64: compressed in 16 s to 19572833144 bytes
