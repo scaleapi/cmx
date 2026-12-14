@@ -9,9 +9,10 @@ job's notes; its "start" note names the GPU, driver and commit).  The model of
 a job is its tag's prefix (l8, q14, qwq, g32, g70, hs, ...); the last column of every table, run, is the tag itself
 (l8 and l8b are two jobs on the same model).  Writes, for the jobs that have them:
 
-  tok_s.tsv     transformers decode throughput: system, decode-ahead mode, batch; median, min, max of the timed reps
-  load.tsv      load time per system and condition (warm: median of the warm loads, cold: page cache dropped), with
-                the median of each phase (read, check, h2d, parse, decode, build, schedule, other)
+  tok_s.tsv     transformers decode throughput: system, decode-ahead mode, batch; median, min, max of the timed reps;
+                status "oom" (and no throughput) for a batch that ran out of GPU memory
+  load.tsv      load time per system, decode-ahead mode and condition (warm: median of the warm loads, cold: page cache
+                dropped), with the median of each phase (read, check, h2d, parse, decode, build, schedule, other)
   memory.tsv    transformers weights in GPU memory, peak, KV capacity; vLLM KV-cache tokens
   sizes.tsv     archive bytes per -s (lanes 16: BFR7, no sub-streams), alone and given the base, as % of bf16
   ref_load.tsv  a fine-tune loaded given its base already in GPU memory: load (verify on, off), decode pass and
@@ -51,6 +52,13 @@ def fmt(v):
 def med(v): return statistics.median(v) if v else None
 
 
+def one_line(s):
+    """an error message fit for one TSV cell: its last non-empty line, tabs and newlines removed"""
+    if not s: return ""
+    lines = [l.strip() for l in str(s).splitlines() if l.strip()]
+    return (lines[-1] if lines else "").replace("\t", " ")
+
+
 def system(d):
     """plain, df11, cmx<s> (the label's leading part), and the decode-ahead mode"""
     lab = d.get("label", ""); mode = d.get("prefetch") or "none"
@@ -82,18 +90,20 @@ for rd in raws:
             sysn, mode = system(d)
             ref = J.get("plain", {}).get("logits_sha")
             for t in d["throughput"]:
+                status = "oom" if t.get("oom") else ("ok" if "tok_s" in t else "no result")
                 row("tok_s", ["model", "system", "decode_ahead", "batch", "tok_s_median", "tok_s_min", "tok_s_max",
-                              "reps", "peak_bytes", "archive_bytes", "logits_equal_plain", "label"],
-                    [model, sysn, mode, t["batch"], t["tok_s"], t.get("tok_s_min"), t.get("tok_s_max"), len(t.get("s_all", [])),
-                     t.get("peak_bytes"), d.get("archive_bytes"), (d.get("logits_sha") == ref) if ref and d.get("logits_sha") else None, lab])
+                              "reps", "peak_bytes", "archive_bytes", "logits_equal_plain", "status", "label"],
+                    [model, sysn, mode, t["batch"], t.get("tok_s"), t.get("tok_s_min"), t.get("tok_s_max"), len(t.get("s_all", [])),
+                     t.get("peak_bytes"), d.get("archive_bytes"), (d.get("logits_sha") == ref) if ref and d.get("logits_sha") else None,
+                     status, lab])
             row("memory", ["model", "system", "decode_ahead", "weights_gpu_bytes", "buffer_bytes", "kv_capacity_tokens",
                            "peak_bytes_b64", "vllm_kv_tokens", "label"],
                 [model, sysn, mode, d.get("weights_gpu_bytes"), d.get("shared_buffer_bytes") or d.get("df11_buffer_bytes"),
                  d.get("kv_capacity_tokens"), next((t.get("peak_bytes") for t in d["throughput"] if t["batch"] == 64), None), None, lab])
         if "load_s" in d and "mode" in d and "kv_tokens" not in d:                  # every infer_bench run loads
-            sysn, _ = system(d)
+            sysn, mode = system(d)                                                   # fast/compact load differently
             cond = "cold" if d.get("cold") else "warm"
-            key = (sysn, cond, d.get("verify", None))
+            key = (sysn, mode, cond, d.get("verify", None))
             loads.setdefault(key, []).append(d)
         if "kv_tokens" in d and "throughput" in d:                                   # vllm_bench
             sysn = lab.replace("vllm_", "")
@@ -124,10 +134,12 @@ for rd in raws:
                                        d.get("kv_cache_tokens"), d.get("load_s"), d.get("error") or "no rates"])
             for r in d["rates"]:
                 gp = r.get("goodput", {})
-                row("goodput", GCOLS, [model, cfg, ar.get("tp"), r.get("request_rate"), r.get("completed"), r.get("failed"),
+                rate = r.get("request_rate", r.get("rate"))                          # failed runs record only "rate"
+                row("goodput", GCOLS, [model, cfg, ar.get("tp"), rate, r.get("completed"), r.get("failed"),
                                        r.get("p50_ttft_ms"), r.get("p99_ttft_ms"), r.get("p50_tpot_ms"), r.get("p99_tpot_ms"),
                                        r.get("output_throughput"), r.get("request_throughput"),
-                                       ";".join(f"{k}={v:.4g}" for k, v in gp.items()), d.get("kv_cache_tokens"), d.get("load_s"), ""])
+                                       ";".join(f"{k}={v:.4g}" for k, v in gp.items() if v is not None), d.get("kv_cache_tokens"),
+                                       d.get("load_s"), one_line(r.get("error"))])
         if "sets" in d and "pinned_copy" in d:                                        # decode_sweep: the kernel alone
             DC = ["model", "decoder", "s_kib", "archive_bytes", "archive_pct", "layer_gbps", "pass_bytes", "pass_s",
                   "pass_gbps", "max_steps_per_s", "errors"]
@@ -151,12 +163,12 @@ for rd in raws:
                  d.get("lat_p90_median"), d.get("ttft_p50_median"), med([r["swaps"] for r in d["runs"]]), d.get("swap_s_mean_median"),
                  d.get("held_outside_bytes"), d.get("transient_bytes"), d.get("gpu_memory_utilization"), d.get("kv_tokens"),
                  ar.get("budget_gb"), lab])
-    for (sysn, cond, verify), L in sorted(loads.items(), key=lambda kv: str(kv[0])):
+    for (sysn, mode, cond, verify), L in sorted(loads.items(), key=lambda kv: str(kv[0])):
         ph = sorted({k for d in L for k in d.get("load_phases", {})})
         s = [d["load_s"] for d in L]
-        row("load", ["model", "system", "condition", "verify", "loads", "load_s_median", "load_s_min", "load_s_max",
-                     "phases_median", "archive_bytes", "bf16_bytes"],
-            [model, sysn, cond, verify, len(L), med(s), min(s), max(s),
+        row("load", ["model", "system", "decode_ahead", "condition", "verify", "loads", "load_s_median", "load_s_min",
+                     "load_s_max", "phases_median", "archive_bytes", "bf16_bytes"],
+            [model, sysn, mode, cond, verify, len(L), med(s), min(s), max(s),
              ";".join(f"{k}={med([d.get('load_phases', {}).get(k, 0) for d in L]):.3f}" for k in ph),
              L[0].get("archive_bytes"), L[0].get("orig_safetensors_bytes")])
     sz = next((p for n, p in files.items() if n.endswith("sizes.tsv") or n == f"{tag}_sizes"), None)

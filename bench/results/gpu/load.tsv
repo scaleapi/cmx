@@ -13,106 +13,144 @@
 # qwqv: cmx-oss 3ea9ce7, NVIDIA H100 80GB HBM3, 580.178.04, 192 cpus, 1999 GB RAM, 27T free in /tmp
 # hs: cmx-oss 3ea9ce7, 1 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free
 # hs2: cmx-oss 3ea9ce7+hotswap-fix, 1 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free
-model	system	condition	verify	loads	load_s_median	load_s_min	load_s_max	phases_median	archive_bytes	bf16_bytes	run
-l8	cmx16	cold	True	1	44.6413	44.6413	44.6413	build=0.281;check=12.414;decode=0.033;h2d=0.799;other=5.789;pack=19.508;parse=0.051;read=5.766;schedule=0.000	10570684966	16060556376	l8
-l8	cmx16	warm	True	6	45.2328	44.8894	45.7484	build=0.283;check=12.321;decode=0.033;h2d=0.812;other=6.143;pack=19.753;parse=0.056;read=5.870;schedule=0.000	10570684966	16060556376	l8
-l8	cmx256	cold	True	1	44.6794	44.6794	44.6794	build=0.272;check=12.156;decode=0.055;h2d=0.793;other=6.863;pack=18.697;parse=0.026;read=5.818;schedule=0.000	10478797408	16060556376	l8
-l8	cmx256	warm	True	6	45.1726	44.7591	47.8336	build=0.276;check=12.065;decode=0.055;h2d=0.802;other=6.967;pack=19.027;parse=0.026;read=5.736;schedule=0.000	10478797408	16060556376	l8
-l8	cmx32	cold	True	1	45.6167	45.6167	45.6167	build=0.279;check=12.289;decode=0.035;h2d=0.798;other=6.923;pack=19.319;parse=0.040;read=5.934;schedule=0.000	10521677084	16060556376	l8
-l8	cmx32	warm	True	6	46.2326	45.3035	46.9432	build=0.280;check=12.268;decode=0.035;h2d=0.802;other=7.119;pack=19.528;parse=0.038;read=6.172;schedule=0.000	10521677084	16060556376	l8
-l8	cmx64	cold	True	1	47.2342	47.2342	47.2342	build=0.274;check=12.361;decode=0.038;h2d=0.806;other=7.389;pack=20.386;parse=0.033;read=5.947;schedule=0.000	10497176218	16060556376	l8
-l8	cmx64	warm	True	6	45.7827	45.5969	46.731	build=0.282;check=12.359;decode=0.038;h2d=0.799;other=7.081;pack=19.559;parse=0.032;read=5.716;schedule=0.000	10497176218	16060556376	l8
-l8	plain	cold		1	3.44443	3.44443	3.44443			16060556376	l8
-l8	plain	warm		4	1.9791	1.96571	2.03592			16060556376	l8
-q14	cmx16	cold	True	1	77.3612	77.3612	77.3612	build=0.625;check=19.843;decode=0.059;h2d=1.539;other=11.710;pack=33.969;parse=0.182;read=9.434;schedule=0.000	19708016030	29536665640	q14
-q14	cmx16	warm	True	6	80.7885	77.4086	86.8171	build=0.645;check=21.230;decode=0.059;h2d=1.477;other=12.212;pack=34.475;parse=0.080;read=10.187;schedule=0.000	19708016030	29536665640	q14
-q14	cmx256	cold	True	1	79.4001	79.4001	79.4001	build=0.613;check=20.821;decode=0.086;h2d=1.469;other=12.126;pack=34.375;parse=0.035;read=9.874;schedule=0.000	19539034154	29536665640	q14
-q14	cmx256	warm	True	6	78.0409	76.9881	83.6961	build=0.620;check=19.801;decode=0.086;h2d=1.464;other=12.513;pack=33.810;parse=0.034;read=9.254;schedule=0.000	19539034154	29536665640	q14
-q14	cmx32	cold	True	1	79.5712	79.5712	79.5712	build=0.659;check=21.022;decode=0.057;h2d=1.465;other=12.391;pack=33.955;parse=0.076;read=9.946;schedule=0.000	19617892602	29536665640	q14
-q14	cmx32	warm	True	6	80.0674	78.1569	82.633	build=0.632;check=20.549;decode=0.058;h2d=1.481;other=13.104;pack=34.044;parse=0.057;read=10.201;schedule=0.000	19617892602	29536665640	q14
-q14	cmx64	cold	True	1	78.2985	78.2985	78.2985	build=0.664;check=19.880;decode=0.060;h2d=1.464;other=12.265;pack=34.200;parse=0.042;read=9.722;schedule=0.000	19572833144	29536665640	q14
-q14	cmx64	warm	True	6	78.7673	77.2667	84.2811	build=0.658;check=20.451;decode=0.061;h2d=1.465;other=11.981;pack=33.897;parse=0.043;read=10.074;schedule=0.000	19572833144	29536665640	q14
-q14	plain	cold		1	6.36726	6.36726	6.36726			29536665640	q14
-q14	plain	warm		4	3.007	2.9811	3.10769			29536665640	q14
-l8	cmx16	cold	True	1	5.67818	5.67818	5.67818	build=0.298;check=3.576;decode=0.033;h2d=1.014;other=0.047;parse=0.068;read=0.641;schedule=0.000	10570684966	16060556376	l8b
-l8	cmx16	warm	False	3	1.82735	1.80592	1.89446	build=0.304;decode=0.000;h2d=0.826;other=0.033;parse=0.068;read=0.601;schedule=0.000	10570684966	16060556376	l8b
-l8	cmx16	warm	True	3	5.59871	5.39735	11.816	build=0.301;check=3.600;decode=0.033;h2d=0.824;other=0.045;parse=0.072;read=0.588;schedule=0.000	10570684966	16060556376	l8b
-l8	cmx256	cold	True	1	11.7941	11.7941	11.7941	build=0.310;check=9.957;decode=0.055;h2d=0.809;other=0.046;parse=0.027;read=0.590;schedule=0.000	10478797408	16060556376	l8b
-l8	cmx256	warm	False	3	1.76148	1.70135	1.77419	build=0.300;decode=0.000;h2d=0.825;other=0.032;parse=0.034;read=0.525;schedule=0.000	10478797408	16060556376	l8b
-l8	cmx256	warm	True	3	11.7731	11.7126	11.8229	build=0.300;check=9.969;decode=0.056;h2d=0.826;other=0.046;parse=0.031;read=0.556;schedule=0.000	10478797408	16060556376	l8b
-l8	cmx32	cold	True	1	11.9053	11.9053	11.9053	build=0.314;check=9.925;decode=0.035;h2d=0.939;other=0.048;parse=0.058;read=0.586;schedule=0.000	10521677084	16060556376	l8b
-l8	cmx32	warm	False	3	1.80089	1.74495	1.82475	build=0.307;decode=0.000;h2d=0.822;other=0.034;parse=0.053;read=0.551;schedule=0.000	10521677084	16060556376	l8b
-l8	cmx32	warm	True	3	5.37858	5.31853	5.4502	build=0.304;check=3.550;decode=0.035;h2d=0.819;other=0.045;parse=0.047;read=0.583;schedule=0.000	10521677084	16060556376	l8b
-l8	cmx64	cold	True	1	11.8376	11.8376	11.8376	build=0.316;check=9.915;decode=0.039;h2d=0.881;other=0.050;parse=0.037;read=0.600;schedule=0.000	10497176218	16060556376	l8b
-l8	cmx64	warm	False	3	1.73872	1.73025	1.74855	build=0.300;decode=0.000;h2d=0.818;other=0.031;parse=0.031;read=0.548;schedule=0.000	10497176218	16060556376	l8b
-l8	cmx64	warm	True	3	11.6728	5.31028	11.7437	build=0.308;check=9.875;decode=0.038;h2d=0.827;other=0.047;parse=0.036;read=0.550;schedule=0.000	10497176218	16060556376	l8b
-l8	df11	cold		1	2.48711	2.48711	2.48711			16060556376	l8b
-l8	df11	warm		6	1.85578	1.76725	2.52086			16060556376	l8b
-l8	ftr_cmx16	warm	True	1	11.793	11.793	11.793	build=0.304;check=9.915;decode=0.033;h2d=0.828;other=0.047;parse=0.063;read=0.603;schedule=0.000	10570684966	16060556376	l8b
-l8	ftr_cmx16_dec	warm	True	1	5.36963	5.36963	5.36963	build=0.311;check=3.548;decode=0.033;h2d=0.823;other=0.044;parse=0.075;read=0.536;schedule=0.000	10570684966	16060556376	l8b
-l8	ftr_cmx256	warm	True	1	5.36184	5.36184	5.36184	build=0.298;check=3.521;decode=0.054;h2d=0.845;other=0.044;parse=0.027;read=0.572;schedule=0.000	10478797408	16060556376	l8b
-l8	ftr_cmx256_dec	warm	True	1	11.7392	11.7392	11.7392	build=0.300;check=9.920;decode=0.055;h2d=0.832;other=0.046;parse=0.029;read=0.557;schedule=0.000	10478797408	16060556376	l8b
-l8	ftr_cmx32	warm	True	1	11.8399	11.8399	11.8399	build=0.304;check=10.006;decode=0.036;h2d=0.831;other=0.049;parse=0.056;read=0.558;schedule=0.000	10521677084	16060556376	l8b
-l8	ftr_cmx32_dec	warm	True	1	11.8062	11.8062	11.8062	build=0.299;check=9.959;decode=0.035;h2d=0.825;other=0.047;parse=0.053;read=0.589;schedule=0.000	10521677084	16060556376	l8b
-l8	ftr_cmx64	warm	True	1	11.6637	11.6637	11.6637	build=0.306;check=9.910;decode=0.038;h2d=0.811;other=0.047;parse=0.030;read=0.521;schedule=0.000	10497176218	16060556376	l8b
-l8	ftr_cmx64_dec	warm	True	1	11.7813	11.7813	11.7813	build=0.306;check=9.956;decode=0.038;h2d=0.824;other=0.051;parse=0.040;read=0.567;schedule=0.000	10497176218	16060556376	l8b
-l8	plain	cold		1	3.45928	3.45928	3.45928			16060556376	l8b
-l8	plain	warm		4	1.66278	1.61451	1.70604			16060556376	l8b
-l8	plain_bytes	cold		1	3.65234	3.65234	3.65234	build=0.313;h2d=1.169;other=1.212;read=0.959		16060556376	l8b
-l8	plain_bytes	warm		3	3.62024	3.41003	3.83335	build=0.322;h2d=1.174;other=1.163;read=0.852		16060556376	l8b
-q14	cmx16	cold	True	1	21.4005	21.4005	21.4005	build=0.334;check=18.009;decode=0.059;h2d=1.524;other=0.062;parse=0.108;read=1.304;schedule=0.000	19708016030	29536665640	q14b
-q14	cmx16	warm	False	3	3.07931	3.07209	3.18918	build=0.328;decode=0.000;h2d=1.501;other=0.044;parse=0.101;read=1.098;schedule=0.000	19708016030	29536665640	q14b
-q14	cmx16	warm	True	3	21.1954	21.1464	21.2874	build=0.339;check=17.969;decode=0.059;h2d=1.506;other=0.058;parse=0.101;read=1.160;schedule=0.000	19708016030	29536665640	q14b
-q14	cmx256	cold	True	1	21.3717	21.3717	21.3717	build=0.338;check=18.029;decode=0.086;h2d=1.496;other=0.057;parse=0.039;read=1.326;schedule=0.000	19539034154	29536665640	q14b
-q14	cmx256	warm	False	3	3.11555	3.03337	6.74437	build=0.334;decode=0.000;h2d=1.496;other=0.044;parse=0.036;read=1.135;schedule=0.000	19539034154	29536665640	q14b
-q14	cmx256	warm	True	3	21.3548	21.3351	21.3614	build=0.335;check=18.108;decode=0.086;h2d=1.506;other=0.061;parse=0.040;read=1.211;schedule=0.000	19539034154	29536665640	q14b
-q14	cmx32	cold	True	1	21.2712	21.2712	21.2712	build=0.331;check=17.987;decode=0.057;h2d=1.489;other=0.057;parse=0.061;read=1.288;schedule=0.000	19617892602	29536665640	q14b
-q14	cmx32	warm	False	3	3.15214	3.06046	3.20226	build=0.332;decode=0.000;h2d=1.512;other=0.047;parse=0.066;read=1.189;schedule=0.000	19617892602	29536665640	q14b
-q14	cmx32	warm	True	3	21.2765	21.1651	21.3415	build=0.349;check=18.084;decode=0.058;h2d=1.517;other=0.061;parse=0.080;read=1.170;schedule=0.000	19617892602	29536665640	q14b
-q14	cmx64	cold	True	1	21.3259	21.3259	21.3259	build=0.343;check=18.031;decode=0.061;h2d=1.496;other=0.062;parse=0.047;read=1.287;schedule=0.000	19572833144	29536665640	q14b
-q14	cmx64	warm	False	3	3.06162	3.04878	3.19237	build=0.339;decode=0.000;h2d=1.510;other=0.043;parse=0.058;read=1.129;schedule=0.000	19572833144	29536665640	q14b
-q14	cmx64	warm	True	3	21.1622	21.154	21.1938	build=0.331;check=17.994;decode=0.061;h2d=1.511;other=0.059;parse=0.056;read=1.170;schedule=0.000	19572833144	29536665640	q14b
-q14	df11	cold		1	4.21352	4.21352	4.21352			29536665640	q14b
-q14	df11	warm		6	3.05448	2.97027	3.80962			29536665640	q14b
-q14	plain	cold		1	6.56284	6.56284	6.56284			29536665640	q14b
-q14	plain	warm		4	2.68995	2.64837	2.77053			29536665640	q14b
-q14	plain_bytes	cold		1	6.49251	6.49251	6.49251	build=0.562;h2d=2.143;other=2.084;read=1.703		29536665640	q14b
-q14	plain_bytes	warm		3	6.34403	6.22589	6.88164	build=0.516;h2d=2.149;other=2.184;read=1.481		29536665640	q14b
-l8	cmx16	cold	True	1	5.49912	5.49912	5.49912	build=0.307;check=3.555;decode=0.032;h2d=0.820;other=0.042;parse=0.059;read=0.683;schedule=0.000	10570684966	16060556376	l8ref
-l8	cmx16	warm	False	3	1.8101	1.80715	2.00423	build=0.307;decode=0.000;h2d=0.827;other=0.034;parse=0.079;read=0.578;schedule=0.000	10570684966	16060556376	l8ref
-l8	cmx16	warm	True	6	5.92742	5.26479	12.5178	build=0.299;check=3.638;decode=0.033;h2d=0.823;other=0.048;parse=0.062;read=0.542;schedule=0.000	10570684966	16060556376	l8ref
-l8	cmx256	cold	True	1	5.4481	5.4481	5.4481	build=0.313;check=3.530;decode=0.055;h2d=0.820;other=0.045;parse=0.027;read=0.659;schedule=0.000	10478797408	16060556376	l8ref
-l8	cmx256	warm	False	3	1.73515	1.67879	1.85408	build=0.313;decode=0.000;h2d=0.815;other=0.033;parse=0.027;read=0.568;schedule=0.000	10478797408	16060556376	l8ref
-l8	cmx256	warm	True	6	6.24158	5.29537	11.6951	build=0.308;check=3.554;decode=0.055;h2d=0.814;other=0.044;parse=0.026;read=0.548;schedule=0.000	10478797408	16060556376	l8ref
-l8	cmx32	cold	True	1	8.7668	8.7668	8.7668	build=0.309;check=6.793;decode=0.036;h2d=0.829;other=0.047;parse=0.046;read=0.708;schedule=0.000	10521677084	16060556376	l8ref
-l8	cmx32	warm	False	3	1.78928	1.77315	1.8177	build=0.295;decode=0.000;h2d=0.811;other=0.030;parse=0.064;read=0.586;schedule=0.000	10521677084	16060556376	l8ref
-l8	cmx32	warm	True	6	5.63374	5.34186	6.20584	build=0.301;check=3.562;decode=0.034;h2d=0.816;other=0.043;parse=0.055;read=0.562;schedule=0.000	10521677084	16060556376	l8ref
-l8	cmx64	cold	True	1	5.57244	5.57244	5.57244	build=0.297;check=3.634;decode=0.038;h2d=0.825;other=0.046;parse=0.038;read=0.695;schedule=0.000	10497176218	16060556376	l8ref
-l8	cmx64	warm	False	3	1.73614	1.6705	1.78377	build=0.310;decode=0.000;h2d=0.809;other=0.030;parse=0.028;read=0.568;schedule=0.000	10497176218	16060556376	l8ref
-l8	cmx64	warm	True	6	11.7321	5.34797	13.0333	build=0.312;check=9.818;decode=0.037;h2d=0.877;other=0.044;parse=0.034;read=0.553;schedule=0.000	10497176218	16060556376	l8ref
-l8	ftr_cmx16	warm	True	1	11.3573	11.3573	11.3573	build=0.312;check=9.544;decode=0.033;h2d=0.810;other=0.048;parse=0.056;read=0.555;schedule=0.000	10570684966	16060556376	l8ref
-l8	ftr_cmx16_dec	warm	True	1	5.34325	5.34325	5.34325	build=0.300;check=3.538;decode=0.032;h2d=0.821;other=0.039;parse=0.060;read=0.554;schedule=0.000	10570684966	16060556376	l8ref
-l8	ftr_cmx256	warm	True	1	11.819	11.819	11.819	build=0.301;check=9.994;decode=0.056;h2d=0.810;other=0.049;parse=0.027;read=0.583;schedule=0.000	10478797408	16060556376	l8ref
-l8	ftr_cmx256_dec	warm	True	1	11.7576	11.7576	11.7576	build=0.312;check=9.907;decode=0.055;h2d=0.811;other=0.046;parse=0.026;read=0.601;schedule=0.000	10478797408	16060556376	l8ref
-l8	ftr_cmx32	warm	True	1	11.1645	11.1645	11.1645	build=0.301;check=9.343;decode=0.036;h2d=0.829;other=0.053;parse=0.054;read=0.549;schedule=0.000	10521677084	16060556376	l8ref
-l8	ftr_cmx32_dec	warm	True	1	11.5851	11.5851	11.5851	build=0.312;check=9.751;decode=0.035;h2d=0.828;other=0.047;parse=0.041;read=0.571;schedule=0.000	10521677084	16060556376	l8ref
-l8	ftr_cmx64	warm	True	1	11.5165	11.5165	11.5165	build=0.305;check=9.670;decode=0.038;h2d=0.819;other=0.046;parse=0.032;read=0.606;schedule=0.000	10497176218	16060556376	l8ref
-l8	ftr_cmx64_dec	warm	True	1	11.6182	11.6182	11.6182	build=0.307;check=9.796;decode=0.037;h2d=0.808;other=0.042;parse=0.031;read=0.597;schedule=0.000	10497176218	16060556376	l8ref
-qwq	cmx16	cold	True	1	45.1333	45.1333	45.1333	build=0.600;check=37.771;decode=0.124;h2d=3.733;other=0.090;parse=0.211;read=2.605;schedule=0.000	43677016556	65527841688	qwq
-qwq	cmx16	warm	False	3	6.31849	6.2894	6.66887	build=0.579;decode=0.000;h2d=3.585;other=0.069;parse=0.196;read=2.084;schedule=0.000	43677016556	65527841688	qwq
-qwq	cmx16	warm	True	6	44.7638	18.3707	45.4379	build=0.589;check=37.927;decode=0.124;h2d=3.624;other=0.092;parse=0.200;read=2.060;schedule=0.000	43677016556	65527841688	qwq
-qwq	cmx256	cold	True	1	18.56	18.56	18.56	build=0.626;check=11.557;decode=0.132;h2d=3.573;other=0.085;parse=0.057;read=2.529;schedule=0.000	43302126004	65527841688	qwq
-qwq	cmx256	warm	False	3	6.42809	6.03226	6.61821	build=0.574;decode=0.000;h2d=3.493;other=0.069;parse=0.062;read=2.228;schedule=0.000	43302126004	65527841688	qwq
-qwq	cmx256	warm	True	6	18.6862	17.7579	44.4154	build=0.576;check=11.571;decode=0.133;h2d=3.507;other=0.087;parse=0.063;read=2.187;schedule=0.000	43302126004	65527841688	qwq
-qwq	cmx32	cold	True	1	18.4577	18.4577	18.4577	build=0.588;check=11.621;decode=0.124;h2d=3.329;other=0.083;parse=0.114;read=2.598;schedule=0.000	43477086692	65527841688	qwq
-qwq	cmx32	warm	False	3	6.4049	6.24744	6.65772	build=0.577;decode=0.000;h2d=3.417;other=0.071;parse=0.125;read=2.234;schedule=0.000	43477086692	65527841688	qwq
-qwq	cmx32	warm	True	6	18.013	17.8757	38.8231	build=0.589;check=11.650;decode=0.125;h2d=3.362;other=0.087;parse=0.124;read=2.003;schedule=0.000	43477086692	65527841688	qwq
-qwq	cmx64	cold	True	1	45.7568	45.7568	45.7568	build=0.582;check=38.995;decode=0.131;h2d=3.415;other=0.084;parse=0.087;read=2.464;schedule=0.000	43377108480	65527841688	qwq
-qwq	cmx64	warm	False	3	6.41768	6.19698	6.73113	build=0.585;decode=0.000;h2d=3.496;other=0.067;parse=0.086;read=2.261;schedule=0.000	43377108480	65527841688	qwq
-qwq	cmx64	warm	True	6	45.6079	17.8687	46.5008	build=0.570;check=39.027;decode=0.131;h2d=3.456;other=0.086;parse=0.090;read=2.016;schedule=0.000	43377108480	65527841688	qwq
-qwq	df11	cold		1	10.4948	10.4948	10.4948			65527841688	qwq
-qwq	df11	warm		6	6.43711	6.36655	7.27364			65527841688	qwq
-qwq	plain	cold		1	12.4711	12.4711	12.4711			65527841688	qwq
-qwq	plain	warm		4	5.65141	5.58584	7.54661			65527841688	qwq
-qwq	plain_bytes	cold		1	15.2903	15.2903	15.2903	build=0.629;h2d=4.806;other=6.009;read=3.847		65527841688	qwq
-qwq	plain_bytes	warm		3	15.3937	14.8785	15.606	build=0.632;h2d=4.835;other=6.050;read=3.751		65527841688	qwq
+model	system	decode_ahead	condition	verify	loads	load_s_median	load_s_min	load_s_max	phases_median	archive_bytes	bf16_bytes	run
+l8	cmx16	compact	warm	True	1	45.241	45.241	45.241	build=0.275;check=12.399;decode=0.033;h2d=0.820;other=5.724;pack=19.823;parse=0.056;read=5.865;schedule=0.246	10570684966	16060556376	l8
+l8	cmx16	fast	warm	True	1	44.8894	44.8894	44.8894	build=0.267;check=12.199;decode=0.033;h2d=0.800;other=5.721;pack=19.631;parse=0.056;read=5.874;schedule=0.307	10570684966	16060556376	l8
+l8	cmx16	none	cold	True	1	44.6413	44.6413	44.6413	build=0.281;check=12.414;decode=0.033;h2d=0.799;other=5.789;pack=19.508;parse=0.051;read=5.766;schedule=0.000	10570684966	16060556376	l8
+l8	cmx16	none	warm	True	4	45.24	45.0338	45.7484	build=0.285;check=12.321;decode=0.033;h2d=0.812;other=6.168;pack=19.753;parse=0.057;read=5.853;schedule=0.000	10570684966	16060556376	l8
+l8	cmx256	compact	warm	True	1	47.8336	47.8336	47.8336	build=0.289;check=12.452;decode=0.056;h2d=0.802;other=8.341;pack=19.539;parse=0.029;read=5.983;schedule=0.343	10478797408	16060556376	l8
+l8	cmx256	fast	warm	True	1	45.4785	45.4785	45.4785	build=0.275;check=12.694;decode=0.055;h2d=0.800;other=6.744;pack=18.994;parse=0.026;read=5.580;schedule=0.311	10478797408	16060556376	l8
+l8	cmx256	none	cold	True	1	44.6794	44.6794	44.6794	build=0.272;check=12.156;decode=0.055;h2d=0.793;other=6.863;pack=18.697;parse=0.026;read=5.818;schedule=0.000	10478797408	16060556376	l8
+l8	cmx256	none	warm	True	4	44.863	44.7591	47.3546	build=0.276;check=12.008;decode=0.055;h2d=0.802;other=6.967;pack=19.007;parse=0.026;read=5.736;schedule=0.000	10478797408	16060556376	l8
+l8	cmx32	compact	warm	True	1	45.3035	45.3035	45.3035	build=0.279;check=12.295;decode=0.035;h2d=0.796;other=6.772;pack=19.319;parse=0.038;read=5.456;schedule=0.313	10521677084	16060556376	l8
+l8	cmx32	fast	warm	True	1	46.2558	46.2558	46.2558	build=0.278;check=12.256;decode=0.035;h2d=0.794;other=6.897;pack=19.417;parse=0.037;read=6.225;schedule=0.316	10521677084	16060556376	l8
+l8	cmx32	none	cold	True	1	45.6167	45.6167	45.6167	build=0.279;check=12.289;decode=0.035;h2d=0.798;other=6.923;pack=19.319;parse=0.040;read=5.934;schedule=0.000	10521677084	16060556376	l8
+l8	cmx32	none	warm	True	4	46.3655	46.1942	46.9432	build=0.284;check=12.267;decode=0.035;h2d=0.808;other=7.162;pack=19.763;parse=0.039;read=6.172;schedule=0.000	10521677084	16060556376	l8
+l8	cmx64	compact	warm	True	1	46.731	46.731	46.731	build=0.276;check=12.521;decode=0.038;h2d=0.794;other=7.429;pack=19.668;parse=0.032;read=5.648;schedule=0.325	10497176218	16060556376	l8
+l8	cmx64	fast	warm	True	1	45.794	45.794	45.794	build=0.302;check=12.168;decode=0.038;h2d=0.795;other=6.994;pack=19.347;parse=0.040;read=5.784;schedule=0.326	10497176218	16060556376	l8
+l8	cmx64	none	cold	True	1	47.2342	47.2342	47.2342	build=0.274;check=12.361;decode=0.038;h2d=0.806;other=7.389;pack=20.386;parse=0.033;read=5.947;schedule=0.000	10497176218	16060556376	l8
+l8	cmx64	none	warm	True	4	45.7491	45.5969	46.0501	build=0.282;check=12.359;decode=0.038;h2d=0.808;other=7.081;pack=19.559;parse=0.032;read=5.837;schedule=0.000	10497176218	16060556376	l8
+l8	plain	none	cold		1	3.44443	3.44443	3.44443			16060556376	l8
+l8	plain	none	warm		4	1.9791	1.96571	2.03592			16060556376	l8
+q14	cmx16	compact	warm	True	1	80.7498	80.7498	80.7498	build=0.656;check=21.674;decode=0.060;h2d=1.471;other=12.190;pack=34.073;parse=0.080;read=10.216;schedule=0.330	19708016030	29536665640	q14
+q14	cmx16	fast	warm	True	1	82.2044	82.2044	82.2044	build=0.619;check=20.993;decode=0.059;h2d=1.480;other=13.704;pack=34.708;parse=0.079;read=10.219;schedule=0.343	19708016030	29536665640	q14
+q14	cmx16	none	cold	True	1	77.3612	77.3612	77.3612	build=0.625;check=19.843;decode=0.059;h2d=1.539;other=11.710;pack=33.969;parse=0.182;read=9.434;schedule=0.000	19708016030	29536665640	q14
+q14	cmx16	none	warm	True	4	80.2709	77.4086	86.8171	build=0.653;check=21.080;decode=0.059;h2d=1.480;other=12.175;pack=34.564;parse=0.080;read=10.144;schedule=0.000	19708016030	29536665640	q14
+q14	cmx256	compact	warm	True	1	77.1222	77.1222	77.1222	build=0.615;check=19.596;decode=0.086;h2d=1.463;other=11.978;pack=33.823;parse=0.034;read=9.171;schedule=0.358	19539034154	29536665640	q14
+q14	cmx256	fast	warm	True	1	77.0207	77.0207	77.0207	build=0.599;check=19.640;decode=0.086;h2d=1.458;other=12.005;pack=33.675;parse=0.033;read=9.166;schedule=0.360	19539034154	29536665640	q14
+q14	cmx256	none	cold	True	1	79.4001	79.4001	79.4001	build=0.613;check=20.821;decode=0.086;h2d=1.469;other=12.126;pack=34.375;parse=0.035;read=9.874;schedule=0.000	19539034154	29536665640	q14
+q14	cmx256	none	warm	True	4	80.7393	76.9881	83.6961	build=0.625;check=20.771;decode=0.086;h2d=1.464;other=13.152;pack=33.890;parse=0.035;read=9.736;schedule=0.000	19539034154	29536665640	q14
+q14	cmx32	compact	warm	True	1	80.501	80.501	80.501	build=0.599;check=20.209;decode=0.058;h2d=1.483;other=13.280;pack=34.304;parse=0.056;read=10.176;schedule=0.337	19617892602	29536665640	q14
+q14	cmx32	fast	warm	True	1	81.4689	81.4689	81.4689	build=0.642;check=21.296;decode=0.058;h2d=1.493;other=13.294;pack=34.015;parse=0.055;read=10.280;schedule=0.337	19617892602	29536665640	q14
+q14	cmx32	none	cold	True	1	79.5712	79.5712	79.5712	build=0.659;check=21.022;decode=0.057;h2d=1.465;other=12.391;pack=33.955;parse=0.076;read=9.946;schedule=0.000	19617892602	29536665640	q14
+q14	cmx32	none	warm	True	4	78.9768	78.1569	82.633	build=0.632;check=20.533;decode=0.058;h2d=1.479;other=12.696;pack=34.004;parse=0.059;read=9.800;schedule=0.000	19617892602	29536665640	q14
+q14	cmx64	compact	warm	True	1	78.6497	78.6497	78.6497	build=0.731;check=20.352;decode=0.061;h2d=1.464;other=11.945;pack=33.657;parse=0.042;read=10.058;schedule=0.340	19572833144	29536665640	q14
+q14	cmx64	fast	warm	True	1	78.4878	78.4878	78.4878	build=0.603;check=20.355;decode=0.061;h2d=1.463;other=11.771;pack=33.734;parse=0.044;read=10.118;schedule=0.339	19572833144	29536665640	q14
+q14	cmx64	none	cold	True	1	78.2985	78.2985	78.2985	build=0.664;check=19.880;decode=0.060;h2d=1.464;other=12.265;pack=34.200;parse=0.042;read=9.722;schedule=0.000	19572833144	29536665640	q14
+q14	cmx64	none	warm	True	4	79.4124	77.2667	84.2811	build=0.658;check=20.598;decode=0.061;h2d=1.473;other=12.460;pack=34.061;parse=0.043;read=10.060;schedule=0.000	19572833144	29536665640	q14
+q14	plain	none	cold		1	6.36726	6.36726	6.36726			29536665640	q14
+q14	plain	none	warm		4	3.007	2.9811	3.10769			29536665640	q14
+l8	cmx16	none	cold	True	1	5.67818	5.67818	5.67818	build=0.298;check=3.576;decode=0.033;h2d=1.014;other=0.047;parse=0.068;read=0.641;schedule=0.000	10570684966	16060556376	l8b
+l8	cmx16	none	warm	False	3	1.82735	1.80592	1.89446	build=0.304;decode=0.000;h2d=0.826;other=0.033;parse=0.068;read=0.601;schedule=0.000	10570684966	16060556376	l8b
+l8	cmx16	none	warm	True	3	5.59871	5.39735	11.816	build=0.301;check=3.600;decode=0.033;h2d=0.824;other=0.045;parse=0.072;read=0.588;schedule=0.000	10570684966	16060556376	l8b
+l8	cmx256	none	cold	True	1	11.7941	11.7941	11.7941	build=0.310;check=9.957;decode=0.055;h2d=0.809;other=0.046;parse=0.027;read=0.590;schedule=0.000	10478797408	16060556376	l8b
+l8	cmx256	none	warm	False	3	1.76148	1.70135	1.77419	build=0.300;decode=0.000;h2d=0.825;other=0.032;parse=0.034;read=0.525;schedule=0.000	10478797408	16060556376	l8b
+l8	cmx256	none	warm	True	3	11.7731	11.7126	11.8229	build=0.300;check=9.969;decode=0.056;h2d=0.826;other=0.046;parse=0.031;read=0.556;schedule=0.000	10478797408	16060556376	l8b
+l8	cmx32	none	cold	True	1	11.9053	11.9053	11.9053	build=0.314;check=9.925;decode=0.035;h2d=0.939;other=0.048;parse=0.058;read=0.586;schedule=0.000	10521677084	16060556376	l8b
+l8	cmx32	none	warm	False	3	1.80089	1.74495	1.82475	build=0.307;decode=0.000;h2d=0.822;other=0.034;parse=0.053;read=0.551;schedule=0.000	10521677084	16060556376	l8b
+l8	cmx32	none	warm	True	3	5.37858	5.31853	5.4502	build=0.304;check=3.550;decode=0.035;h2d=0.819;other=0.045;parse=0.047;read=0.583;schedule=0.000	10521677084	16060556376	l8b
+l8	cmx64	none	cold	True	1	11.8376	11.8376	11.8376	build=0.316;check=9.915;decode=0.039;h2d=0.881;other=0.050;parse=0.037;read=0.600;schedule=0.000	10497176218	16060556376	l8b
+l8	cmx64	none	warm	False	3	1.73872	1.73025	1.74855	build=0.300;decode=0.000;h2d=0.818;other=0.031;parse=0.031;read=0.548;schedule=0.000	10497176218	16060556376	l8b
+l8	cmx64	none	warm	True	3	11.6728	5.31028	11.7437	build=0.308;check=9.875;decode=0.038;h2d=0.827;other=0.047;parse=0.036;read=0.550;schedule=0.000	10497176218	16060556376	l8b
+l8	df11	compact	warm		1	2.5115	2.5115	2.5115			16060556376	l8b
+l8	df11	fast	warm		1	2.52086	2.52086	2.52086			16060556376	l8b
+l8	df11	none	cold		1	2.48711	2.48711	2.48711			16060556376	l8b
+l8	df11	none	warm		4	1.81413	1.76725	1.87777			16060556376	l8b
+l8	ftr_cmx16	none	warm	True	1	11.793	11.793	11.793	build=0.304;check=9.915;decode=0.033;h2d=0.828;other=0.047;parse=0.063;read=0.603;schedule=0.000	10570684966	16060556376	l8b
+l8	ftr_cmx16_dec	none	warm	True	1	5.36963	5.36963	5.36963	build=0.311;check=3.548;decode=0.033;h2d=0.823;other=0.044;parse=0.075;read=0.536;schedule=0.000	10570684966	16060556376	l8b
+l8	ftr_cmx256	none	warm	True	1	5.36184	5.36184	5.36184	build=0.298;check=3.521;decode=0.054;h2d=0.845;other=0.044;parse=0.027;read=0.572;schedule=0.000	10478797408	16060556376	l8b
+l8	ftr_cmx256_dec	none	warm	True	1	11.7392	11.7392	11.7392	build=0.300;check=9.920;decode=0.055;h2d=0.832;other=0.046;parse=0.029;read=0.557;schedule=0.000	10478797408	16060556376	l8b
+l8	ftr_cmx32	none	warm	True	1	11.8399	11.8399	11.8399	build=0.304;check=10.006;decode=0.036;h2d=0.831;other=0.049;parse=0.056;read=0.558;schedule=0.000	10521677084	16060556376	l8b
+l8	ftr_cmx32_dec	none	warm	True	1	11.8062	11.8062	11.8062	build=0.299;check=9.959;decode=0.035;h2d=0.825;other=0.047;parse=0.053;read=0.589;schedule=0.000	10521677084	16060556376	l8b
+l8	ftr_cmx64	none	warm	True	1	11.6637	11.6637	11.6637	build=0.306;check=9.910;decode=0.038;h2d=0.811;other=0.047;parse=0.030;read=0.521;schedule=0.000	10497176218	16060556376	l8b
+l8	ftr_cmx64_dec	none	warm	True	1	11.7813	11.7813	11.7813	build=0.306;check=9.956;decode=0.038;h2d=0.824;other=0.051;parse=0.040;read=0.567;schedule=0.000	10497176218	16060556376	l8b
+l8	plain	none	cold		1	3.45928	3.45928	3.45928			16060556376	l8b
+l8	plain	none	warm		4	1.66278	1.61451	1.70604			16060556376	l8b
+l8	plain_bytes	none	cold		1	3.65234	3.65234	3.65234	build=0.313;h2d=1.169;other=1.212;read=0.959		16060556376	l8b
+l8	plain_bytes	none	warm		3	3.62024	3.41003	3.83335	build=0.322;h2d=1.174;other=1.163;read=0.852		16060556376	l8b
+q14	cmx16	none	cold	True	1	21.4005	21.4005	21.4005	build=0.334;check=18.009;decode=0.059;h2d=1.524;other=0.062;parse=0.108;read=1.304;schedule=0.000	19708016030	29536665640	q14b
+q14	cmx16	none	warm	False	3	3.07931	3.07209	3.18918	build=0.328;decode=0.000;h2d=1.501;other=0.044;parse=0.101;read=1.098;schedule=0.000	19708016030	29536665640	q14b
+q14	cmx16	none	warm	True	3	21.1954	21.1464	21.2874	build=0.339;check=17.969;decode=0.059;h2d=1.506;other=0.058;parse=0.101;read=1.160;schedule=0.000	19708016030	29536665640	q14b
+q14	cmx256	none	cold	True	1	21.3717	21.3717	21.3717	build=0.338;check=18.029;decode=0.086;h2d=1.496;other=0.057;parse=0.039;read=1.326;schedule=0.000	19539034154	29536665640	q14b
+q14	cmx256	none	warm	False	3	3.11555	3.03337	6.74437	build=0.334;decode=0.000;h2d=1.496;other=0.044;parse=0.036;read=1.135;schedule=0.000	19539034154	29536665640	q14b
+q14	cmx256	none	warm	True	3	21.3548	21.3351	21.3614	build=0.335;check=18.108;decode=0.086;h2d=1.506;other=0.061;parse=0.040;read=1.211;schedule=0.000	19539034154	29536665640	q14b
+q14	cmx32	none	cold	True	1	21.2712	21.2712	21.2712	build=0.331;check=17.987;decode=0.057;h2d=1.489;other=0.057;parse=0.061;read=1.288;schedule=0.000	19617892602	29536665640	q14b
+q14	cmx32	none	warm	False	3	3.15214	3.06046	3.20226	build=0.332;decode=0.000;h2d=1.512;other=0.047;parse=0.066;read=1.189;schedule=0.000	19617892602	29536665640	q14b
+q14	cmx32	none	warm	True	3	21.2765	21.1651	21.3415	build=0.349;check=18.084;decode=0.058;h2d=1.517;other=0.061;parse=0.080;read=1.170;schedule=0.000	19617892602	29536665640	q14b
+q14	cmx64	none	cold	True	1	21.3259	21.3259	21.3259	build=0.343;check=18.031;decode=0.061;h2d=1.496;other=0.062;parse=0.047;read=1.287;schedule=0.000	19572833144	29536665640	q14b
+q14	cmx64	none	warm	False	3	3.06162	3.04878	3.19237	build=0.339;decode=0.000;h2d=1.510;other=0.043;parse=0.058;read=1.129;schedule=0.000	19572833144	29536665640	q14b
+q14	cmx64	none	warm	True	3	21.1622	21.154	21.1938	build=0.331;check=17.994;decode=0.061;h2d=1.511;other=0.059;parse=0.056;read=1.170;schedule=0.000	19572833144	29536665640	q14b
+q14	df11	compact	warm		1	3.80962	3.80962	3.80962			29536665640	q14b
+q14	df11	fast	warm		1	3.72445	3.72445	3.72445			29536665640	q14b
+q14	df11	none	cold		1	4.21352	4.21352	4.21352			29536665640	q14b
+q14	df11	none	warm		4	3.0136	2.97027	3.05891			29536665640	q14b
+q14	plain	none	cold		1	6.56284	6.56284	6.56284			29536665640	q14b
+q14	plain	none	warm		4	2.68995	2.64837	2.77053			29536665640	q14b
+q14	plain_bytes	none	cold		1	6.49251	6.49251	6.49251	build=0.562;h2d=2.143;other=2.084;read=1.703		29536665640	q14b
+q14	plain_bytes	none	warm		3	6.34403	6.22589	6.88164	build=0.516;h2d=2.149;other=2.184;read=1.481		29536665640	q14b
+l8	cmx16	compact	warm	True	1	12.5178	12.5178	12.5178	build=0.325;check=9.550;decode=0.034;h2d=0.837;other=0.052;parse=0.063;read=0.659;schedule=0.998	10570684966	16060556376	l8ref
+l8	cmx16	fast	warm	True	1	6.3557	6.3557	6.3557	build=0.295;check=3.537;decode=0.036;h2d=0.841;other=0.208;parse=0.075;read=0.509;schedule=0.856	10570684966	16060556376	l8ref
+l8	cmx16	none	cold	True	1	5.49912	5.49912	5.49912	build=0.307;check=3.555;decode=0.032;h2d=0.820;other=0.042;parse=0.059;read=0.683;schedule=0.000	10570684966	16060556376	l8ref
+l8	cmx16	none	warm	False	3	1.8101	1.80715	2.00423	build=0.307;decode=0.000;h2d=0.827;other=0.034;parse=0.079;read=0.578;schedule=0.000	10570684966	16060556376	l8ref
+l8	cmx16	none	warm	True	4	5.43853	5.26479	11.8826	build=0.299;check=3.638;decode=0.033;h2d=0.818;other=0.043;parse=0.058;read=0.542;schedule=0.000	10570684966	16060556376	l8ref
+l8	cmx256	compact	warm	True	1	6.32348	6.32348	6.32348	build=0.308;check=3.576;decode=0.054;h2d=0.812;other=0.041;parse=0.023;read=0.580;schedule=0.929	10478797408	16060556376	l8ref
+l8	cmx256	fast	warm	True	1	6.15967	6.15967	6.15967	build=0.296;check=3.526;decode=0.054;h2d=0.817;other=0.040;parse=0.027;read=0.511;schedule=0.888	10478797408	16060556376	l8ref
+l8	cmx256	none	cold	True	1	5.4481	5.4481	5.4481	build=0.313;check=3.530;decode=0.055;h2d=0.820;other=0.045;parse=0.027;read=0.659;schedule=0.000	10478797408	16060556376	l8ref
+l8	cmx256	none	warm	False	3	1.73515	1.67879	1.85408	build=0.313;decode=0.000;h2d=0.815;other=0.033;parse=0.027;read=0.568;schedule=0.000	10478797408	16060556376	l8ref
+l8	cmx256	none	warm	True	4	5.88234	5.29537	11.6951	build=0.310;check=3.554;decode=0.056;h2d=0.839;other=0.045;parse=0.027;read=0.548;schedule=0.000	10478797408	16060556376	l8ref
+l8	cmx32	compact	warm	True	1	6.17408	6.17408	6.17408	build=0.293;check=3.535;decode=0.034;h2d=0.807;other=0.039;parse=0.052;read=0.565;schedule=0.849	10521677084	16060556376	l8ref
+l8	cmx32	fast	warm	True	1	6.20584	6.20584	6.20584	build=0.292;check=3.535;decode=0.034;h2d=0.814;other=0.044;parse=0.061;read=0.565;schedule=0.861	10521677084	16060556376	l8ref
+l8	cmx32	none	cold	True	1	8.7668	8.7668	8.7668	build=0.309;check=6.793;decode=0.036;h2d=0.829;other=0.047;parse=0.046;read=0.708;schedule=0.000	10521677084	16060556376	l8ref
+l8	cmx32	none	warm	False	3	1.78928	1.77315	1.8177	build=0.295;decode=0.000;h2d=0.811;other=0.030;parse=0.064;read=0.586;schedule=0.000	10521677084	16060556376	l8ref
+l8	cmx32	none	warm	True	4	5.49506	5.34186	5.64063	build=0.304;check=3.699;decode=0.034;h2d=0.819;other=0.043;parse=0.048;read=0.539;schedule=0.000	10521677084	16060556376	l8ref
+l8	cmx64	compact	warm	True	1	6.25698	6.25698	6.25698	build=0.309;check=3.561;decode=0.037;h2d=0.823;other=0.044;parse=0.036;read=0.530;schedule=0.917	10497176218	16060556376	l8ref
+l8	cmx64	fast	warm	True	1	13.0333	13.0333	13.0333	build=0.314;check=10.141;decode=0.037;h2d=0.948;other=0.043;parse=0.032;read=0.614;schedule=0.904	10497176218	16060556376	l8ref
+l8	cmx64	none	cold	True	1	5.57244	5.57244	5.57244	build=0.297;check=3.634;decode=0.038;h2d=0.825;other=0.046;parse=0.038;read=0.695;schedule=0.000	10497176218	16060556376	l8ref
+l8	cmx64	none	warm	False	3	1.73614	1.6705	1.78377	build=0.310;decode=0.000;h2d=0.809;other=0.030;parse=0.028;read=0.568;schedule=0.000	10497176218	16060556376	l8ref
+l8	cmx64	none	warm	True	4	11.7321	5.34797	11.8023	build=0.312;check=9.818;decode=0.038;h2d=0.877;other=0.047;parse=0.034;read=0.553;schedule=0.000	10497176218	16060556376	l8ref
+l8	ftr_cmx16	none	warm	True	1	11.3573	11.3573	11.3573	build=0.312;check=9.544;decode=0.033;h2d=0.810;other=0.048;parse=0.056;read=0.555;schedule=0.000	10570684966	16060556376	l8ref
+l8	ftr_cmx16_dec	none	warm	True	1	5.34325	5.34325	5.34325	build=0.300;check=3.538;decode=0.032;h2d=0.821;other=0.039;parse=0.060;read=0.554;schedule=0.000	10570684966	16060556376	l8ref
+l8	ftr_cmx256	none	warm	True	1	11.819	11.819	11.819	build=0.301;check=9.994;decode=0.056;h2d=0.810;other=0.049;parse=0.027;read=0.583;schedule=0.000	10478797408	16060556376	l8ref
+l8	ftr_cmx256_dec	none	warm	True	1	11.7576	11.7576	11.7576	build=0.312;check=9.907;decode=0.055;h2d=0.811;other=0.046;parse=0.026;read=0.601;schedule=0.000	10478797408	16060556376	l8ref
+l8	ftr_cmx32	none	warm	True	1	11.1645	11.1645	11.1645	build=0.301;check=9.343;decode=0.036;h2d=0.829;other=0.053;parse=0.054;read=0.549;schedule=0.000	10521677084	16060556376	l8ref
+l8	ftr_cmx32_dec	none	warm	True	1	11.5851	11.5851	11.5851	build=0.312;check=9.751;decode=0.035;h2d=0.828;other=0.047;parse=0.041;read=0.571;schedule=0.000	10521677084	16060556376	l8ref
+l8	ftr_cmx64	none	warm	True	1	11.5165	11.5165	11.5165	build=0.305;check=9.670;decode=0.038;h2d=0.819;other=0.046;parse=0.032;read=0.606;schedule=0.000	10497176218	16060556376	l8ref
+l8	ftr_cmx64_dec	none	warm	True	1	11.6182	11.6182	11.6182	build=0.307;check=9.796;decode=0.037;h2d=0.808;other=0.042;parse=0.031;read=0.597;schedule=0.000	10497176218	16060556376	l8ref
+qwq	cmx16	compact	warm	True	1	45.4379	45.4379	45.4379	build=0.588;check=37.923;decode=0.125;h2d=3.661;other=0.091;parse=0.180;read=2.062;schedule=0.807	43677016556	65527841688	qwq
+qwq	cmx16	fast	warm	True	1	45.312	45.312	45.312	build=0.560;check=37.878;decode=0.124;h2d=3.438;other=0.094;parse=0.191;read=2.218;schedule=0.807	43677016556	65527841688	qwq
+qwq	cmx16	none	cold	True	1	45.1333	45.1333	45.1333	build=0.600;check=37.771;decode=0.124;h2d=3.733;other=0.090;parse=0.211;read=2.605;schedule=0.000	43677016556	65527841688	qwq
+qwq	cmx16	none	warm	False	3	6.31849	6.2894	6.66887	build=0.579;decode=0.000;h2d=3.585;other=0.069;parse=0.196;read=2.084;schedule=0.000	43677016556	65527841688	qwq
+qwq	cmx16	none	warm	True	4	44.5959	18.3707	44.8721	build=0.609;check=37.935;decode=0.125;h2d=3.632;other=0.092;parse=0.211;read=2.048;schedule=0.000	43677016556	65527841688	qwq
+qwq	cmx256	compact	warm	True	1	19.0864	19.0864	19.0864	build=0.574;check=11.527;decode=0.132;h2d=3.658;other=0.089;parse=0.060;read=2.216;schedule=0.830	43302126004	65527841688	qwq
+qwq	cmx256	fast	warm	True	1	19.1228	19.1228	19.1228	build=0.570;check=11.568;decode=0.140;h2d=3.634;other=0.086;parse=0.065;read=2.228;schedule=0.831	43302126004	65527841688	qwq
+qwq	cmx256	none	cold	True	1	18.56	18.56	18.56	build=0.626;check=11.557;decode=0.132;h2d=3.573;other=0.085;parse=0.057;read=2.529;schedule=0.000	43302126004	65527841688	qwq
+qwq	cmx256	none	warm	False	3	6.42809	6.03226	6.61821	build=0.574;decode=0.000;h2d=3.493;other=0.069;parse=0.062;read=2.228;schedule=0.000	43302126004	65527841688	qwq
+qwq	cmx256	none	warm	True	4	18.161	17.7579	44.4154	build=0.581;check=11.585;decode=0.132;h2d=3.357;other=0.087;parse=0.063;read=2.184;schedule=0.000	43302126004	65527841688	qwq
+qwq	cmx32	compact	warm	True	1	38.8231	38.8231	38.8231	build=0.722;check=31.511;decode=0.130;h2d=3.381;other=0.100;parse=0.136;read=2.004;schedule=0.838	43477086692	65527841688	qwq
+qwq	cmx32	fast	warm	True	1	19.0328	19.0328	19.0328	build=0.646;check=11.812;decode=0.126;h2d=3.375;other=0.088;parse=0.136;read=2.001;schedule=0.849	43477086692	65527841688	qwq
+qwq	cmx32	none	cold	True	1	18.4577	18.4577	18.4577	build=0.588;check=11.621;decode=0.124;h2d=3.329;other=0.083;parse=0.114;read=2.598;schedule=0.000	43477086692	65527841688	qwq
+qwq	cmx32	none	warm	False	3	6.4049	6.24744	6.65772	build=0.577;decode=0.000;h2d=3.417;other=0.071;parse=0.125;read=2.234;schedule=0.000	43477086692	65527841688	qwq
+qwq	cmx32	none	warm	True	4	17.9229	17.8757	18.0773	build=0.573;check=11.620;decode=0.125;h2d=3.344;other=0.085;parse=0.123;read=2.007;schedule=0.000	43477086692	65527841688	qwq
+qwq	cmx64	compact	warm	True	1	46.4418	46.4418	46.4418	build=0.584;check=39.172;decode=0.131;h2d=3.495;other=0.089;parse=0.088;read=2.001;schedule=0.882	43377108480	65527841688	qwq
+qwq	cmx64	fast	warm	True	1	45.1686	45.1686	45.1686	build=0.567;check=37.940;decode=0.131;h2d=3.500;other=0.088;parse=0.100;read=1.995;schedule=0.848	43377108480	65527841688	qwq
+qwq	cmx64	none	cold	True	1	45.7568	45.7568	45.7568	build=0.582;check=38.995;decode=0.131;h2d=3.415;other=0.084;parse=0.087;read=2.464;schedule=0.000	43377108480	65527841688	qwq
+qwq	cmx64	none	warm	False	3	6.41768	6.19698	6.73113	build=0.585;decode=0.000;h2d=3.496;other=0.067;parse=0.086;read=2.261;schedule=0.000	43377108480	65527841688	qwq
+qwq	cmx64	none	warm	True	4	45.6079	17.8687	46.5008	build=0.560;check=39.220;decode=0.130;h2d=3.382;other=0.084;parse=0.088;read=2.042;schedule=0.000	43377108480	65527841688	qwq
+qwq	df11	compact	warm		1	7.27364	7.27364	7.27364			65527841688	qwq
+qwq	df11	fast	warm		1	7.11139	7.11139	7.11139			65527841688	qwq
+qwq	df11	none	cold		1	10.4948	10.4948	10.4948			65527841688	qwq
+qwq	df11	none	warm		4	6.41062	6.36655	6.44927			65527841688	qwq
+qwq	plain	none	cold		1	12.4711	12.4711	12.4711			65527841688	qwq
+qwq	plain	none	warm		4	5.65141	5.58584	7.54661			65527841688	qwq
+qwq	plain_bytes	none	cold		1	15.2903	15.2903	15.2903	build=0.629;h2d=4.806;other=6.009;read=3.847		65527841688	qwq
+qwq	plain_bytes	none	warm		3	15.3937	14.8785	15.606	build=0.632;h2d=4.835;other=6.050;read=3.751		65527841688	qwq

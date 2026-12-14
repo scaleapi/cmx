@@ -23,6 +23,9 @@ def _inject(m, w):
 
 
 class Prefetch:
+    BIG_MODULE_FACTOR = 1.5     # compact: modules bigger than this times the median (embedding, head) share buffer 0
+    MAX_FAST_BUFFERS = 3        # fast: neighbours in the (cyclic) order never share, so three colours always suffice
+
     def __init__(self, model, mode, device):
         from dfloat11 import dfloat11 as D
         import cupy as cp
@@ -43,7 +46,7 @@ class Prefetch:
         if mode == "compact":
             s = sorted(size[id(m)] for m in order); typical = s[len(s) // 2]
             for m in order:
-                if size[id(m)] > typical * 1.5: color[id(m)] = 0
+                if size[id(m)] > typical * self.BIG_MODULE_FACTOR: color[id(m)] = 0
             prev = 0
             for m in order:
                 if id(m) not in color: color[id(m)] = 1 - prev
@@ -52,7 +55,7 @@ class Prefetch:
             for i, m in enumerate(order):
                 if id(m) in color: continue
                 used = {color[id(order[(j + d) % n])] for j in pos[id(m)] for d in (-1, 1) if id(order[(j + d) % n]) in color}
-                color[id(m)] = next(c for c in range(3) if c not in used)
+                color[id(m)] = next(c for c in range(self.MAX_FAST_BUFFERS) if c not in used)
         else: raise ValueError(mode)
         need = {}
         for m in order: need[color[id(m)]] = max(need.get(color[id(m)], 0), size[id(m)])
