@@ -1,0 +1,8 @@
+versions: 2.13.0+cu130 5.19.0 vllm 0.32.0 ; dfloat11 usable: 0
+s=256: compressed in 44 s to 43302126004 bytes
+s=32: compressed in 43 s to 43477086692 bytes
+downloaded in 26 s
+done qwqv
+start qwqv (cmx-oss 3ea9ce7): NVIDIA H100 80GB HBM3, 580.178.04, 192 cpus, 1999 GB RAM, 27T free in /tmp
+s=64: compressed in 43 s to 43377108480 bytes
+s=16: compressed in 44 s to 43677016556 bytes

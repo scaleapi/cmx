@@ -1,0 +1,8 @@
+start l8ref (cmx-oss 3ea9ce7): NVIDIA H100 80GB HBM3, 580.178.04, 192 cpus, 1999 GB RAM, 27T free in /tmp
+versions: 2.13.0+cu130 4.57.1 vllm 0.32.0 ; dfloat11 usable: 0
+s=16: compressed in 10 s to 10570684966 bytes
+downloaded in 9 s
+s=32: compressed in 10 s to 10521677084 bytes
+s=256: compressed in 10 s to 10478797408 bytes
+s=64: compressed in 11 s to 10497176218 bytes
+done l8ref

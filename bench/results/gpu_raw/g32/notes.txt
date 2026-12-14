@@ -1,0 +1,3 @@
+compressed /tmp/w/m -s 32 in 41 s: 65527841688 -> 43477086692 bytes
+start g32 (cmx-oss 3e81453): 1 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free
+done g32

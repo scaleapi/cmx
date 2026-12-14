@@ -1,0 +1,68 @@
+{
+ "mode": "df11",
+ "label": "df11",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "cold": false,
+ "df11_bytes": 44649827563,
+ "df11_pct": 68.13871235923317,
+ "load_s": 6.424940824508667,
+ "weights_gpu_bytes": 44737795072,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 37959393280,
+ "kv_capacity_tokens": 144803,
+ "weights_gpu_bytes_after_forward": 46329536512,
+ "greedy_sha": "fc52a493b570b009",
+ "greedy_text": ":\nFirst law: Energy can neither be created nor destroyed. It can only change forms. In any process, the total energy of the universe remains constant.\nSecond law: The entropy of an isolated system not",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 19.658074140548706,
+   "s_all": [
+    19.748265743255615,
+    19.658074140548706,
+    19.59979224205017
+   ],
+   "tok_s": 6.511319424519537,
+   "tok_s_min": 6.481581808960327,
+   "tok_s_max": 6.530681469438423,
+   "ms_per_step": 153.57870422303677,
+   "peak_bytes": 46401114112
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 20.352071523666382,
+   "s_all": [
+    20.352071523666382,
+    20.343376636505127,
+    20.364749670028687
+   ],
+   "tok_s": 100.62857717547256,
+   "tok_s_min": 100.56593050166941,
+   "tok_s_max": 100.67158646244454,
+   "ms_per_step": 159.0005587786436,
+   "peak_bytes": 47454465024
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 21.375073194503784,
+   "s_all": [
+    21.36074471473694,
+    21.375073194503784,
+    21.389558792114258
+   ],
+   "tok_s": 383.25014962318005,
+   "tok_s_min": 382.99060207918666,
+   "tok_s_max": 383.507228301281,
+   "ms_per_step": 166.9927593320608,
+   "peak_bytes": 50825928704
+  }
+ ],
+ "done": true
+}

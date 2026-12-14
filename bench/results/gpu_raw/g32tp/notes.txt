@@ -1,0 +1,2 @@
+start g32tp (cmx-oss 3ea9ce7): 2 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free
+done g32tp

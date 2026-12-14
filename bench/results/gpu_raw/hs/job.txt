@@ -1,0 +1,2 @@
+- 3ea9ce7 (bench code as committed in 3ea9ce7)
+FAILED at its 5 h deadline: bf16 at rates 1 and 4 and cmx_alone at rate 4 never finished a repeat (scheduler livelock, fixed after this run); lora at rate 4 never started. Those four are rerun in hs2.

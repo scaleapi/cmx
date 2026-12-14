@@ -1,0 +1,86 @@
+{
+ "mode": "cmx",
+ "label": "cmx256_fast",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "5.19.0",
+ "orig_safetensors_bytes": 29536665640,
+ "cold": false,
+ "load_phases": {
+  "build": 0.5985811541322619,
+  "read": 9.165937295882031,
+  "check": 19.639649422373623,
+  "pack": 33.6745693362318,
+  "h2d": 1.4584796181879938,
+  "parse": 0.033225443912670016,
+  "decode": 0.08550448575988412,
+  "schedule": 0.36003050301223993,
+  "other": 12.00471342005767
+ },
+ "verify": true,
+ "archive_bytes": 19539034154,
+ "group_layers": 1,
+ "prefetch": "fast",
+ "decoded_ahead": 42,
+ "shared_buffer_bytes": 3111649280,
+ "buffers": 2,
+ "groups": 42,
+ "archive_pct": 66.15179381500423,
+ "load_s": 77.02069067955017,
+ "weights_gpu_bytes": 22692500992,
+ "logits_sha": "725113b90aead992",
+ "kv_bytes_per_token": 163840,
+ "free_bytes_after_load": 61466402304,
+ "kv_capacity_tokens": 375161,
+ "weights_gpu_bytes_after_forward": 22692504064,
+ "greedy_sha": "7a775c5f5beccf2e",
+ "greedy_text": " the foundation of the study of thermodynamics. They are the zeroth law, the first law, and the second law. The zeroth law of thermodynamics states that if two systems are in thermal equilibrium with ",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 10.956271171569824,
+   "s_all": [
+    10.966545820236206,
+    10.956271171569824,
+    10.95623779296875
+   ],
+   "tok_s": 11.682806859704627,
+   "tok_s_min": 11.6718611400689,
+   "tok_s_max": 11.68284245182639,
+   "ms_per_step": 85.59586852788925,
+   "peak_bytes": 22739069440
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 10.770749807357788,
+   "s_all": [
+    10.770749807357788,
+    10.760006666183472,
+    10.780853509902954
+   ],
+   "tok_s": 190.14460800128847,
+   "tok_s_min": 189.96640647410442,
+   "tok_s_max": 190.33445457208222,
+   "ms_per_step": 84.14648286998272,
+   "peak_bytes": 23416169472
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 11.401018619537354,
+   "s_all": [
+    11.390964031219482,
+    11.401018619537354,
+    11.409102439880371
+   ],
+   "tok_s": 718.5322885063779,
+   "tok_s_min": 718.0231787002779,
+   "tok_s_max": 719.1665233555293,
+   "ms_per_step": 89.07045796513557,
+   "peak_bytes": 25584323072
+  }
+ ],
+ "done": true
+}

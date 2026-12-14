@@ -1,0 +1,98 @@
+{
+ "mode": "cmx",
+ "label": "cmx32",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "5.19.0",
+ "orig_safetensors_bytes": 29536665640,
+ "cold": false,
+ "load_phases": {
+  "build": 0.6359050618484616,
+  "read": 10.23784032324329,
+  "check": 20.888769370969385,
+  "pack": 35.41317446762696,
+  "h2d": 1.5236857985146344,
+  "parse": 0.09660653886385262,
+  "decode": 0.05802345066331327,
+  "schedule": 1.2659933418035507e-05,
+  "other": 13.778988662641495
+ },
+ "verify": true,
+ "archive_bytes": 19617892602,
+ "group_layers": 1,
+ "prefetch": null,
+ "decoded_ahead": 0,
+ "shared_buffer_bytes": 1555824640,
+ "buffers": 1,
+ "groups": 42,
+ "archive_pct": 66.41877875149349,
+ "load_s": 82.63300633430481,
+ "weights_gpu_bytes": 21190152704,
+ "tensors_checked": 443,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.053333343505859374,
+ "decode_pass_s_median": 0.05335321617126465,
+ "decoded_bytes_per_pass": 29536604160,
+ "decode_pass_gbps": 553.8112223688922,
+ "median_group_bytes": 660623872,
+ "median_group_s": 0.0012014143943786621,
+ "median_group_gbps": 549.8717803707156,
+ "largest_group_gbps": 574.3349498235559,
+ "decode_errors_after": 0,
+ "logits_sha": "725113b90aead992",
+ "kv_bytes_per_token": 163840,
+ "free_bytes_after_load": 62947779072,
+ "kv_capacity_tokens": 384202,
+ "weights_gpu_bytes_after_forward": 21223710208,
+ "greedy_sha": "7a775c5f5beccf2e",
+ "greedy_text": " the foundation of the study of thermodynamics. They are the zeroth law, the first law, and the second law. The zeroth law of thermodynamics states that if two systems are in thermal equilibrium with ",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 9.075021982192993,
+   "s_all": [
+    9.075021982192993,
+    9.076629161834717,
+    9.073377847671509
+   ],
+   "tok_s": 14.104649030179935,
+   "tok_s_min": 14.10215154963173,
+   "tok_s_max": 14.10720485236361,
+   "ms_per_step": 70.89860923588276,
+   "peak_bytes": 21270542848
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 9.378427982330322,
+   "s_all": [
+    9.378117084503174,
+    9.380005359649658,
+    9.378427982330322
+   ],
+   "tok_s": 218.37348475230488,
+   "tok_s_min": 218.33676223789413,
+   "tok_s_max": 218.3807241417585,
+   "ms_per_step": 73.26896861195564,
+   "peak_bytes": 21948008960
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 10.160069704055786,
+   "s_all": [
+    10.160069704055786,
+    10.172913551330566,
+    10.075963497161865
+   ],
+   "tok_s": 806.2936809114454,
+   "tok_s_min": 805.2756920291067,
+   "tok_s_max": 813.0239854786564,
+   "ms_per_step": 79.37554456293583,
+   "peak_bytes": 24114715136
+  }
+ ],
+ "done": true
+}

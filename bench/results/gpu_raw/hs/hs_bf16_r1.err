@@ -1,0 +1,36 @@
+...
+:01, 15.61it/s]
+Capturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:02<00:01, 14.80it/s]
+Capturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:02<00:01, 15.18it/s]
+Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:02<00:01, 15.37it/s]
+Capturing CUDA graphs (PIECEWISE):  71%|███████   | 36/51 [00:02<00:00, 15.53it/s]
+Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:02<00:00, 15.71it/s]
+Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:02<00:00, 15.77it/s]
+Capturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:02<00:00, 15.94it/s]
+Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:02<00:00, 16.02it/s]
+Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:03<00:00, 16.85it/s]
+Capturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:03<00:00, 17.51it/s]
+Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:03<00:00, 18.14it/s]
+Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:03<00:00, 15.59it/s]
+
+Capturing CUDA graphs (FULL):   0%|          | 0/51 [00:00<?, ?it/s]
+Capturing CUDA graphs (FULL):   8%|▊         | 4/51 [00:00<00:01, 30.88it/s]
+Capturing CUDA graphs (FULL):  16%|█▌        | 8/51 [00:00<00:01, 30.46it/s]
+Capturing CUDA graphs (FULL):  24%|██▎       | 12/51 [00:00<00:01, 31.25it/s]
+Capturing CUDA graphs (FULL):  31%|███▏      | 16/51 [00:00<00:01, 31.66it/s]
+Capturing CUDA graphs (FULL):  39%|███▉      | 20/51 [00:00<00:00, 32.05it/s]
+Capturing CUDA graphs (FULL):  47%|████▋     | 24/51 [00:00<00:00, 32.31it/s]
+Capturing CUDA graphs (FULL):  55%|█████▍    | 28/51 [00:00<00:00, 32.48it/s]
+Capturing CUDA graphs (FULL):  63%|██████▎   | 32/51 [00:00<00:00, 32.63it/s]
+Capturing CUDA graphs (FULL):  71%|███████   | 36/51 [00:01<00:00, 32.66it/s]
+Capturing CUDA graphs (FULL):  78%|███████▊  | 40/51 [00:01<00:00, 32.56it/s]
+Capturing CUDA graphs (FULL):  86%|████████▋ | 44/51 [00:01<00:00, 32.97it/s]
+Capturing CUDA graphs (FULL):  94%|█████████▍| 48/51 [00:01<00:00, 33.48it/s]
+Capturing CUDA graphs (FULL): 100%|██████████| 51/51 [00:01<00:00, 32.68it/s]
+(MainProcess pid=8225) INFO 12-12 15:45:42 [model_runner.py:1127] Graph capturing finished in 6 secs, took 0.45 GiB
+(MainProcess pid=8225) INFO 12-12 15:45:42 [gpu_worker.py:971] CUDA graph pool memory: 0.45 GiB (actual), 0.92 GiB (estimated), difference: 0.47 GiB (104.8%).
+(MainProcess pid=8225) INFO 12-12 15:45:42 [gpu_worker.py:1034] Free memory on device (78.44/79.18 GiB) on startup. Desired GPU memory utilization is (0.8322608377612422, 65.9 GiB). Actual usage is 15.8 GiB for consumed memory (weights + non-torch), 2.61 GiB for peak activation, and 0.45 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=50347226112` (46.89 GiB) to fit into requested memory, or `--kv-cache-memory=63812316672` (59.43 GiB) to fully utilize gpu memory. Current kv cache memory in use is 47.49 GiB.
+(MainProcess pid=8225) INFO 12-12 15:45:42 [jit_monitor.py:84] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(MainProcess pid=8225) INFO 12-12 15:45:43 [core.py:395] init engine (profile, create kv cache, warmup model) took 36.44 s (compilation: 16.43 s)
+(MainProcess pid=8225) INFO 12-12 15:45:44 [hf.py:648] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(MainProcess pid=8225) WARNING 12-12 15:45:56 [input_processor.py:408] Passing raw prompts to InputProcessor is deprecated and will be removed in the future. You should instead pass the outputs of Renderer.render_cmpl() or Renderer.render_chat().

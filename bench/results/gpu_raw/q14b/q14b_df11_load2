@@ -1,0 +1,14 @@
+{
+ "mode": "df11",
+ "label": "df11_load2",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 29536665640,
+ "cold": false,
+ "df11_bytes": 20135230339,
+ "df11_pct": 68.1702890380825,
+ "load_s": 3.0500545501708984,
+ "weights_gpu_bytes": 20192049664,
+ "done": true
+}
