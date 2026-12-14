@@ -1,0 +1,86 @@
+{
+ "mode": "cmx",
+ "label": "cmx16_fast",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "5.19.0",
+ "orig_safetensors_bytes": 16060556376,
+ "cold": false,
+ "load_phases": {
+  "build": 0.2668840338010341,
+  "read": 5.874278162838891,
+  "check": 12.198873736197129,
+  "pack": 19.631359270540997,
+  "h2d": 0.8001493653282523,
+  "parse": 0.05565810087136924,
+  "decode": 0.03343923529610038,
+  "schedule": 0.3073532620910555,
+  "other": 5.721365022473037
+ },
+ "verify": true,
+ "archive_bytes": 10570684966,
+ "group_layers": 1,
+ "prefetch": "fast",
+ "decoded_ahead": 34,
+ "shared_buffer_bytes": 2101346304,
+ "buffers": 2,
+ "groups": 34,
+ "archive_pct": 65.81767604138697,
+ "load_s": 44.889360189437866,
+ "weights_gpu_bytes": 12713224704,
+ "logits_sha": "9b5761021397842a",
+ "kv_bytes_per_token": 131072,
+ "free_bytes_after_load": 71399541248,
+ "kv_capacity_tokens": 544735,
+ "weights_gpu_bytes_after_forward": 12713227776,
+ "greedy_sha": "a46ed748a480ed8e",
+ "greedy_text": " a set of principles that describe the relationships between heat, work, and energy. They are fundamental to understanding the behavior of energy in the universe and are widely used in physics, chemis",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 4.801918268203735,
+   "s_all": [
+    4.802226305007935,
+    4.799196004867554,
+    4.801918268203735
+   ],
+   "tok_s": 26.656013878362252,
+   "tok_s_min": 26.6543040394654,
+   "tok_s_max": 26.671134054574313,
+   "ms_per_step": 37.51498647034168,
+   "peak_bytes": 12750639104
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 4.947898626327515,
+   "s_all": [
+    4.95466423034668,
+    4.934485197067261,
+    4.947898626327515
+   ],
+   "tok_s": 413.91308809414505,
+   "tok_s_min": 413.34788893589683,
+   "tok_s_max": 415.0382295638862,
+   "ms_per_step": 38.65545801818371,
+   "peak_bytes": 13297495552
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 5.462296962738037,
+   "s_all": [
+    5.462296962738037,
+    5.491898059844971,
+    5.4566569328308105
+   ],
+   "tok_s": 1499.735377970675,
+   "tok_s_min": 1491.651868030349,
+   "tok_s_max": 1501.285512510706,
+   "ms_per_step": 42.674195021390915,
+   "peak_bytes": 15042323456
+  }
+ ],
+ "done": true
+}

@@ -5,7 +5,13 @@ memory is measured alone.
 
     infer_bench.py --mode plain --model MODEL_DIR --out RES.json
     infer_bench.py --mode cmx   --model MODEL_DIR --arc ARC_DIR [--group-layers G] --out RES.json
-    infer_bench.py --mode df11  --model MODEL_DIR --df11 DF11_DIR --out RES.json
+    infer_bench.py --mode df11  --model MODEL_DIR --df11 DF11_DIR [--prefetch fast|compact] --out RES.json
+
+--prefetch with df11: DFloat11 decoding the next module ahead, scheduled exactly as cmx's (bench/df11_prefetch.py).
+--cold: the files the load reads are dropped from the page cache first (posix_fadvise DONTNEED), so the load reads
+them from disk.  --load-only: stop after loading (repeated load timings).  --skip-check: cmx without the per-tensor
+comparison with the original files and the decode timing.  cmx loads record their phases (load_phases: build, read,
+check, pack, h2d, parse, decode, schedule; each with the GPU synchronized around it; "other" is the rest of load_s).
 
 Measures the load time and the GPU memory the loaded model holds; for cmx, that every decoded tensor equals the
 original file's, and the time to decode every layer group once (the decode cost of one forward pass); the logits of
@@ -28,6 +34,8 @@ ap.add_argument("--device", default="cuda")                 # cpu: a smoke test 
 ap.add_argument("--gpus", type=int, default=1)              # spread the model over this many GPUs
 ap.add_argument("--plain-load", choices=("to", "device_map", "bytes"), default="to")   # plain: how transformers' model is put on the GPU
 ap.add_argument("--no-tokenizer", action="store_true")     # the greedy generation from token ids (a model directory without one)
+ap.add_argument("--cold", action="store_true"); ap.add_argument("--load-only", action="store_true")
+ap.add_argument("--skip-check", action="store_true"); ap.add_argument("--no-verify", action="store_true")
 a = ap.parse_args()
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "python"))
 dev = torch.device(a.device); CUDA = dev.type == "cuda"
@@ -62,6 +70,15 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 orig_bytes = sum(os.path.getsize(f) for f in glob.glob(os.path.join(a.model, "*.safetensors")))
 res["orig_safetensors_bytes"] = orig_bytes
 
+def evict(paths):                                           # drop the files from the page cache (clean pages only)
+    for f in paths:
+        fd = os.open(f, os.O_RDONLY)
+        try: os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        finally: os.close(fd)
+read_files = sorted(glob.glob(os.path.join(a.arc, "*.cmx"))) if a.mode == "cmx" else \
+    sorted(glob.glob(os.path.join(a.df11, "*.safetensors"))) if a.mode == "df11" else sorted(glob.glob(os.path.join(a.model, "*.safetensors")))
+res["cold"] = a.cold and hasattr(os, "posix_fadvise")   # (not on macOS)
+if res["cold"]: evict(read_files)
 sync(); reset_peak(); t0 = time.time()
 if a.mode == "plain":
     # "to": loaded on the host, then moved (no hooks); "device_map": accelerate places it (and, with several GPUs,
@@ -69,7 +86,9 @@ if a.mode == "plain":
     res["plain_load"] = a.plain_load if a.gpus == 1 else "device_map"
     if a.plain_load == "bytes" and a.gpus == 1:
         import cmx_torch
+        cmx_torch.PHASES = {}                                 # the same phases as cmx's loads, where they apply
         model = cmx_torch.load_plain(a.model, {f: cmx_torch.upload_file(f, dev) for f in sorted(glob.glob(os.path.join(a.model, "*.safetensors")))}, dev)
+        res["load_phases"] = dict(cmx_torch.PHASES); cmx_torch.PHASES = None
     else:
         kw = {"dtype": torch.bfloat16}
         if a.gpus > 1 or a.plain_load == "device_map": kw["device_map"] = a.device if a.gpus == 1 else "auto"
@@ -79,24 +98,32 @@ if a.mode == "plain":
 elif a.mode == "cmx":
     import cmx_torch
     arcs = sorted(glob.glob(os.path.join(a.arc, "*.cmx")))
+    cmx_torch.PHASES = {}
     model = cmx_torch.load_model(a.model, arcs, device=dev, group_layers=a.group_layers, prefetch=a.prefetch or False,
-                                 device_map=[f"cuda:{i}" for i in range(a.gpus)] if a.gpus > 1 else None)
+                                 device_map=[f"cuda:{i}" for i in range(a.gpus)] if a.gpus > 1 else None, verify=not a.no_verify)
+    res["load_phases"] = dict(cmx_torch.PHASES); cmx_torch.PHASES = None; res["verify"] = not a.no_verify
     res.update(archive_bytes=sum(os.path.getsize(f) for f in arcs), group_layers=a.group_layers, prefetch=a.prefetch if model.cmx.mode == "prefetch" else None, decoded_ahead=sum(getattr(model.cmx, "ahead", [])),
                shared_buffer_bytes=sum(b.numel() for b in model.cmx.bufs.values()), buffers=len(model.cmx.bufs), groups=len(model.cmx.groups))
     res["archive_pct"] = 100 * res["archive_bytes"] / orig_bytes
 else:
     from dfloat11 import DFloat11Model
     model = DFloat11Model.from_pretrained(a.df11, device=a.device) if a.gpus == 1 else DFloat11Model.from_pretrained(a.df11, device_map="auto")
+    if a.prefetch:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import df11_prefetch
+        pf = df11_prefetch.enable(model, a.prefetch, dev); res.update(prefetch=a.prefetch, df11_buffer_bytes=pf.buffer_bytes,
+                                                                   decoded_ahead=sum(pf.ahead), groups=pf.n)
     res["df11_bytes"] = sum(os.path.getsize(f) for f in glob.glob(os.path.join(a.df11, "*.safetensors")))
     res["df11_pct"] = 100 * res["df11_bytes"] / orig_bytes
 model.eval(); sync()
 from transformers import GenerationConfig                   # the same generation loop in every mode: greedy, the
 model.generation_config = GenerationConfig(eos_token_id=model.config.eos_token_id, pad_token_id=0)   # model's own end token
 res["load_s"] = time.time() - t0
+if "load_phases" in res: res["load_phases"]["other"] = res["load_s"] - sum(res["load_phases"].values())
 res["weights_gpu_bytes"] = mem()
 print(res, flush=True); save()
+if a.load_only: res["done"] = True; save(); sys.exit(0)
 
-if a.mode == "cmx":
+if a.mode == "cmx" and not a.skip_check:
     # every decoded tensor against the original files, one shard at a time
     from safetensors import safe_open
     B = model.cmx.buffer; bad, n = 0, 0
@@ -175,7 +202,8 @@ for B in [int(b) for b in a.batches.split(",")]:
             o = model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw)
             sync(); ts.append(time.time() - t)
         t = statistics.median(ts); new = o.shape[1] - a.prompt_len
-        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "ms_per_step": 1e3 * t / new, "peak_bytes": peak}
+        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "tok_s_min": B * new / max(ts),
+             "tok_s_max": B * new / min(ts), "ms_per_step": 1e3 * t / new, "peak_bytes": peak}
     except torch.cuda.OutOfMemoryError:
         r = {"batch": B, "oom": True}; torch.cuda.empty_cache()
     res["throughput"].append(r); print(r, flush=True); save()

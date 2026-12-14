@@ -1,0 +1,85 @@
+{
+ "mode": "cmx",
+ "label": "cmx32_fast",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 65527841688,
+ "cold": false,
+ "load_phases": {
+  "build": 0.6463426591362804,
+  "read": 2.0008111018687487,
+  "check": 11.81209597713314,
+  "h2d": 3.374643031042069,
+  "parse": 0.1358436110895127,
+  "decode": 0.12597779091447592,
+  "schedule": 0.8487214320339262,
+  "other": 0.08838319103233516
+ },
+ "verify": true,
+ "archive_bytes": 43477086692,
+ "group_layers": 1,
+ "prefetch": "fast",
+ "decoded_ahead": 66,
+ "shared_buffer_bytes": 3114270720,
+ "buffers": 2,
+ "groups": 66,
+ "archive_pct": 66.34902901122392,
+ "load_s": 19.03281879425049,
+ "weights_gpu_bytes": 46647697920,
+ "logits_sha": "a0978edf1c7d543d",
+ "kv_bytes_per_token": 262144,
+ "free_bytes_after_load": 37288907264,
+ "kv_capacity_tokens": 142245,
+ "weights_gpu_bytes_after_forward": 46647700992,
+ "greedy_sha": "fc52a493b570b009",
+ "greedy_text": ":\nFirst law: Energy can neither be created nor destroyed. It can only change forms. In any process, the total energy of the universe remains constant.\nSecond law: The entropy of an isolated system not",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 18.209396362304688,
+   "s_all": [
+    18.79415011405945,
+    18.209396362304688,
+    18.197261810302734
+   ],
+   "tok_s": 7.02933790078693,
+   "tok_s_min": 6.810629862121102,
+   "tok_s_max": 7.03402530195671,
+   "ms_per_step": 142.26090908050537,
+   "peak_bytes": 46719288832
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 18.740966320037842,
+   "s_all": [
+    18.75321340560913,
+    18.740966320037842,
+    18.738809823989868
+   ],
+   "tok_s": 109.2793170334167,
+   "tok_s_min": 109.20795042984145,
+   "tok_s_max": 109.29189309441104,
+   "ms_per_step": 146.41379937529564,
+   "peak_bytes": 47772639744
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 19.794530630111694,
+   "s_all": [
+    19.882139682769775,
+    19.791035890579224,
+    19.794530630111694
+   ],
+   "tok_s": 413.851692322435,
+   "tok_s_min": 412.0280880583158,
+   "tok_s_max": 413.9247710575621,
+   "ms_per_step": 154.6447705477476,
+   "peak_bytes": 51144103424
+  }
+ ],
+ "done": true
+}

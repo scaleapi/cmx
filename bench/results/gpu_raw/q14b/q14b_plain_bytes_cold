@@ -1,0 +1,19 @@
+{
+ "mode": "plain",
+ "label": "plain_bytes_cold",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 29536665640,
+ "cold": true,
+ "plain_load": "bytes",
+ "load_phases": {
+  "read": 1.7026253249496222,
+  "h2d": 2.1433792556636035,
+  "build": 0.5621942530851811,
+  "other": 2.084309816127643
+ },
+ "load_s": 6.49250864982605,
+ "weights_gpu_bytes": 29537094144,
+ "done": true
+}

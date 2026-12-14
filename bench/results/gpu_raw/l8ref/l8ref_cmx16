@@ -1,0 +1,97 @@
+{
+ "mode": "cmx",
+ "label": "cmx16",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 16060556376,
+ "cold": false,
+ "load_phases": {
+  "build": 0.30209888401441276,
+  "read": 0.5231908487621695,
+  "check": 3.5776560604572296,
+  "h2d": 0.8220825123135,
+  "parse": 0.06131834560073912,
+  "decode": 0.033106479328125715,
+  "schedule": 1.4640158042311668e-05,
+  "other": 0.058435452403500676
+ },
+ "verify": true,
+ "archive_bytes": 10570684966,
+ "group_layers": 1,
+ "prefetch": null,
+ "decoded_ahead": 0,
+ "shared_buffer_bytes": 1050673152,
+ "buffers": 1,
+ "groups": 34,
+ "archive_pct": 65.81767604138697,
+ "load_s": 5.37790322303772,
+ "weights_gpu_bytes": 11628996608,
+ "tensors_checked": 291,
+ "tensors_differing": 0,
+ "decode_errors": 0,
+ "decode_pass_s_best": 0.029760383605957032,
+ "decode_pass_s_median": 0.02978025531768799,
+ "decoded_bytes_per_pass": 16060514304,
+ "decode_pass_gbps": 539.6608631343456,
+ "median_group_bytes": 436224000,
+ "median_group_s": 0.0008149824142456054,
+ "median_group_gbps": 535.2557213198202,
+ "largest_group_gbps": 554.5643070578093,
+ "decode_errors_after": 0,
+ "logits_sha": "9b5761021397842a",
+ "kv_bytes_per_token": 131072,
+ "free_bytes_after_load": 72519420928,
+ "kv_capacity_tokens": 553279,
+ "weights_gpu_bytes_after_forward": 11662554112,
+ "greedy_sha": "a46ed748a480ed8e",
+ "greedy_text": " a set of principles that describe the relationships between heat, work, and energy. They are fundamental to understanding the behavior of energy in the universe and are widely used in physics, chemis",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 5.138977766036987,
+   "s_all": [
+    5.142213582992554,
+    5.138977766036987,
+    5.119931697845459
+   ],
+   "tok_s": 24.907677329514783,
+   "tok_s_min": 24.892003790614496,
+   "tok_s_max": 25.000333511063097,
+   "ms_per_step": 40.14826379716396,
+   "peak_bytes": 11699968000
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 5.353345155715942,
+   "s_all": [
+    5.353345155715942,
+    5.384478330612183,
+    5.335798501968384
+   ],
+   "tok_s": 382.5645349643266,
+   "tok_s_min": 380.3525382127696,
+   "tok_s_max": 383.8225898606347,
+   "ms_per_step": 41.8230090290308,
+   "peak_bytes": 12244554240
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 5.802374601364136,
+   "s_all": [
+    5.8616042137146,
+    5.802374601364136,
+    5.801259517669678
+   ],
+   "tok_s": 1411.8357677344832,
+   "tok_s_min": 1397.5696245121587,
+   "tok_s_max": 1412.1071424314878,
+   "ms_per_step": 45.33105157315731,
+   "peak_bytes": 13987358208
+  }
+ ],
+ "done": true
+}

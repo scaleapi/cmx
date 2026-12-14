@@ -1,0 +1,32 @@
+{
+ "mode": "cmx",
+ "label": "cmx16_cold",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "5.19.0",
+ "orig_safetensors_bytes": 29536665640,
+ "cold": true,
+ "load_phases": {
+  "build": 0.6246089618653059,
+  "read": 9.434260787675157,
+  "check": 19.84252506867051,
+  "pack": 33.969256185693666,
+  "h2d": 1.539294910384342,
+  "parse": 0.1820972675923258,
+  "decode": 0.05873720091767609,
+  "schedule": 1.0959804058074951e-05,
+  "other": 11.710398499621078
+ },
+ "verify": true,
+ "archive_bytes": 19708016030,
+ "group_layers": 1,
+ "prefetch": null,
+ "decoded_ahead": 0,
+ "shared_buffer_bytes": 1555824640,
+ "buffers": 1,
+ "groups": 42,
+ "archive_pct": 66.72390265782214,
+ "load_s": 77.36118984222412,
+ "weights_gpu_bytes": 21280505856,
+ "done": true
+}

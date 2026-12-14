@@ -1,0 +1,72 @@
+{
+ "mode": "df11",
+ "label": "df11_compact",
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "torch": "2.13.0+cu130",
+ "transformers": "4.57.1",
+ "orig_safetensors_bytes": 16060556376,
+ "cold": false,
+ "prefetch": "compact",
+ "df11_buffer_bytes": 1486880768,
+ "decoded_ahead": 32,
+ "groups": 34,
+ "df11_bytes": 10896011221,
+ "df11_pct": 67.84329861250879,
+ "load_s": 2.5114994049072266,
+ "weights_gpu_bytes": 13480317952,
+ "logits_sha": "9b5761021397842a",
+ "kv_bytes_per_token": 131072,
+ "free_bytes_after_load": 71785881600,
+ "kv_capacity_tokens": 547682,
+ "weights_gpu_bytes_after_forward": 12429647872,
+ "greedy_sha": "a46ed748a480ed8e",
+ "greedy_text": " a set of principles that describe the relationships between heat, work, and energy. They are fundamental to understanding the behavior of energy in the universe and are widely used in physics, chemis",
+ "throughput": [
+  {
+   "batch": 1,
+   "new_tokens": 128,
+   "s": 5.265797138214111,
+   "s_all": [
+    5.275002479553223,
+    5.26176643371582,
+    5.265797138214111
+   ],
+   "tok_s": 24.307810696142965,
+   "tok_s_min": 24.265391437473074,
+   "tok_s_max": 24.326431363394317,
+   "ms_per_step": 41.139040142297745,
+   "peak_bytes": 12467061760
+  },
+  {
+   "batch": 16,
+   "new_tokens": 128,
+   "s": 5.493276357650757,
+   "s_all": [
+    5.475986957550049,
+    5.4969823360443115,
+    5.493276357650757
+   ],
+   "tok_s": 372.819400783951,
+   "tok_s_min": 372.5680518511113,
+   "tok_s_max": 373.99650800415225,
+   "ms_per_step": 42.91622154414654,
+   "peak_bytes": 13011206144
+  },
+  {
+   "batch": 64,
+   "new_tokens": 128,
+   "s": 5.9562578201293945,
+   "s_all": [
+    5.9562578201293945,
+    5.96033501625061,
+    5.9494476318359375
+   ],
+   "tok_s": 1375.3602089410622,
+   "tok_s_min": 1374.4193871090881,
+   "tok_s_max": 1376.9345503881734,
+   "ms_per_step": 46.533264219760895,
+   "peak_bytes": 14755631616
+  }
+ ],
+ "done": true
+}

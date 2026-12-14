@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+...
+{'load_s': 845.1601829528809, 'kv_cache_tokens': 140384, 'max_concurrency': 16.01, 'model_load_gib': 36.78}
+Traceback (most recent call last):
+  File "bench/goodput_bench.py", line 99, in <module>
+    r = bench(rate, n, f"rate{rate}.json")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "bench/goodput_bench.py", line 79, in bench
+    p = subprocess.run(c, capture_output=True, text=True, timeout=a.run_timeout)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/usr/local/bin/vllm', 'bench', 'serve', '--backend', 'vllm', '--base-url', 'http://localhost:8371', '--model', 'm', '--tokenizer', '/tmp/w/m', '--dataset-name', 'random', '--random-input-len', '8192', '--random-output-len', '512', '--ignore-eos', '--num-prompts', '22', '--seed', '0', '--request-rate', '0.125', '--percentile-metrics', 'ttft,tpot,itl,e2el', '--metric-percentiles', '50,90,99', '--goodput', 'ttft:10000', 'tpot:100', '--save-result', '--save-detailed', '--result-dir', '/tmp/w/res/offload24_runs', '--result-filename', 'rate0.125.json']' timed out after 1800 seconds

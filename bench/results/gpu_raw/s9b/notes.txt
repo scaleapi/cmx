@@ -1,0 +1,6 @@
+start s9b (cmx-oss 3e81453): 2 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free
+compressed /tmp/w/tp2 -s 32 in 7 s: 16061125456 -> 10529433978 bytes
+tp2 shards: model-rank-0-part-0.safetensors model-rank-0-part-1.safetensors model-rank-1-part-0.safetensors model-rank-1-part-1.safetensors 
+instruct: bf16 16060556376, given base 6220554018, alone 10521677084, lora {"matrices": 224, "rel_err_median": 0.9158902764320374, "rel_err_max": 0.9688454270362854, "bytes": 335605112}
+r1: bf16 16060556376, given base 7975839320, alone 10606092476, lora {"matrices": 224, "rel_err_median": 0.9355081915855408, "rel_err_max": 0.9658764600753784, "bytes": 335605112}
+done s9b

@@ -17,7 +17,8 @@ bytes in GPU memory: Archive(path, ref=<uint8 CUDA tensor of BASE.safetensors>).
 The library (libcmxgpu.so, make CUDA=1 libcmxgpu.so) is found through CMX_GPU_LIB, or next to this file or one
 directory up.  With the emulator build (make libcmxgpu_emu.so) everything runs on the CPU, for tests on small models.
 """
-import bisect, contextlib, ctypes, json, os, re, struct, weakref
+import bisect, contextlib, ctypes, json, os, re, struct, time, weakref
+from concurrent.futures import ThreadPoolExecutor
 import torch
 import torch.nn as nn
 
@@ -26,6 +27,18 @@ K_RAW, K_ALONE, K_REF = 255, 1, 2
 DTYPES = {"BF16": torch.bfloat16, "F16": torch.float16, "F32": torch.float32, "F64": torch.float64, "I64": torch.int64,
           "I32": torch.int32, "I16": torch.int16, "I8": torch.int8, "U8": torch.uint8, "BOOL": torch.bool}
 ALIGN = 256
+PHASES = None      # set to {} to time load_model's phases into it (seconds, summed; the GPU synchronized around each)
+
+
+@contextlib.contextmanager
+def _phase(name):
+    if PHASES is None: yield; return
+    if torch.cuda.is_available(): torch.cuda.synchronize()
+    t = time.perf_counter()
+    try: yield
+    finally:
+        if torch.cuda.is_available(): torch.cuda.synchronize()
+        PHASES[name] = PHASES.get(name, 0.0) + time.perf_counter() - t
 PAGE = 4096                      # host page size, for registering pinned memory
 
 _lib = None
@@ -64,6 +77,24 @@ def seg_checks(data, ranges):
     return list(out)
 
 
+def read_file(path, threads=16, chunk=64 << 20):
+    """the bytes of the file at path, as a CPU uint8 tensor, read in chunks on several threads straight into it (one
+    copy from the page cache; a single read() into a bytes object takes several times longer for a 10 GB file)"""
+    n = os.path.getsize(path); t = torch.empty(n, dtype=torch.uint8)
+    if not n: return t
+    mv, fd = memoryview(t.numpy()), os.open(path, os.O_RDONLY)
+    def rd(o):
+        m, got = mv[o:o + chunk], 0
+        while got < len(m):
+            k = os.preadv(fd, [m[got:]], o + got)
+            if k <= 0: raise IOError(f"{path}: short read")
+            got += k
+    try:
+        with ThreadPoolExecutor(max(1, min(threads, os.cpu_count() or 1))) as ex: list(ex.map(rd, range(0, n, chunk)))
+    finally: os.close(fd)
+    return t
+
+
 def ref_fingerprint(ref, rlen):
     """bf16ref.c ref_fingerprint of the reference's first rlen bytes (ref: a uint8 tensor, on any device), from the
     bytes it samples (about 3 MiB copied to the host)"""
@@ -87,7 +118,8 @@ class Archive:
     (check_at: {segment's offset in the original file: check}) are verified after their first decode (Group.verify,
     which load_model runs on every group before the model is returned)."""
     def __init__(self, path, device=None, ref=None, verify=True):
-        data = open(path, "rb").read()
+        with _phase("read"): host = read_file(path)
+        data = memoryview(host.numpy())
         if len(data) < HDR or data[:4] != b"BFR8": raise ValueError(f"{path}: not a BFR8 archive (cmx c writes BFR8 by default)")
         self.sw, lanes = struct.unpack_from("<IB", data, 40)
         if lanes != 32: raise ValueError(f"{path}: {lanes} lanes; the GPU decodes archives with 32 lanes (cmx c -l 32, the default)")
@@ -105,31 +137,34 @@ class Archive:
             self.segs.append((kind, off, ln, roff, body, outlen)); self.check_at[off] = ck; body += outlen; pos += ln
         if body != len(data) or pos != self.olen: raise ValueError(f"{path}: corrupt archive (length)")
         self.starts = [s[1] for s in self.segs]
-        self.host, self.path = data, path
+        self.host, self.path = host, path      # the archive's bytes, a CPU uint8 tensor
         if verify:
-            if self.ref is not None and ref_fingerprint(self.ref, self.rlen) != self.fp:
-                raise ValueError(f"{path}: wrong reference (its fingerprint differs from the one the archive was made given)")
-            raws = [(s[4], s[2], self.check_at[s[1]]) for s in self.segs if s[0] == K_RAW]
-            if raws and any(c != e for c, (_, _, e) in zip(seg_checks(data, [(a, n) for a, n, _ in raws]), raws)):
-                raise ValueError(f"{path}: checksum mismatch in a raw segment: corrupt archive")
+            with _phase("check"): self._verify(host, path)
         hlen, = struct.unpack("<Q", self.raw(0, 8)); hdr = json.loads(self.raw(8, hlen))
         hdr.pop("__metadata__", None)
         self.tensors = {k: (v["dtype"], v["shape"], 8 + hlen + v["data_offsets"][0], 8 + hlen + v["data_offsets"][1]) for k, v in hdr.items()}
         self.dev = None
         if device is not None:
             self.dev = torch.empty(len(data) + 16, dtype=torch.uint8, device=device)
-            self.dev[:len(data)].copy_(torch.frombuffer(bytearray(data), dtype=torch.uint8)); self.dev[len(data):].zero_()
+            self.dev[:len(data)].copy_(host); self.dev[len(data):].zero_()
+
+    def _verify(self, data, path):
+        if self.ref is not None and ref_fingerprint(self.ref, self.rlen) != self.fp:
+            raise ValueError(f"{path}: wrong reference (its fingerprint differs from the one the archive was made given)")
+        raws = [(s[4], s[2], self.check_at[s[1]]) for s in self.segs if s[0] == K_RAW]
+        if raws and any(c != e for c, (_, _, e) in zip(seg_checks(data, [(a, n) for a, n, _ in raws]), raws)):
+            raise ValueError(f"{path}: checksum mismatch in a raw segment: corrupt archive")
 
     def raw(self, off, n):
         """bytes [off, off + n) of the original file, which must lie in raw segments (the safetensors header does)"""
-        out, end = b"", off + n
+        out, end, mv = b"", off + n, memoryview(self.host.numpy())
         if off < 0 or n < 0 or end > self.olen: raise ValueError(f"{self.path}: corrupt archive (a range outside the file)")
         while off < end:
             i = bisect.bisect_right(self.starts, off) - 1; kind, so, ln, _, ain, _ = self.segs[i]
             if kind != K_RAW: raise ValueError("not in a raw segment")
             m = min(end, so + ln) - off
             if m <= 0: raise ValueError(f"{self.path}: corrupt archive (raw segments)")
-            out += self.host[ain + off - so: ain + off - so + m]; off += m
+            out += mv[ain + off - so: ain + off - so + m]; off += m
         return out
 
     def segments(self, start, end):
@@ -187,16 +222,20 @@ class Group:
             off += (b - a + ALIGN - 1) // ALIGN * ALIGN
         self.size, self.plans, self.packed = off, [], None
         if device is not None:
-            parts, at = [], 0
+            spans, at = [], 0                    # (archive, offset in it, length, offset in packed), runs merged
             def take(arc, ain, n):
                 nonlocal at
-                o = at; parts.append(arc.host[ain:ain + n]); at += n
-                if at % 16: parts.append(bytes(16 - at % 16)); at += 16 - at % 16
+                o = at; at += n; at += -at % 16
+                if spans and spans[-1][0] is arc and spans[-1][1] + spans[-1][2] == ain and spans[-1][3] + spans[-1][2] == o:
+                    spans[-1][2] += n
+                else: spans.append([arc, ain, n, o])
                 return o
             segs = [(arc, kind, ln, d, roff, take(arc, ain, alen), alen) for arc, kind, ln, d, roff, ain, alen in segs]
             raws = [(arc, d, take(arc, ain, ln), ln) for arc, d, ain, ln in raws]
             self.device = _dev(device)
-            self.packed = torch.frombuffer(bytearray(b"".join(parts) + bytes(16)), dtype=torch.uint8).to(self.device)
+            with _phase("h2d"):                  # the ranges the group needs, copied from the archive's host bytes
+                self.packed = torch.zeros(at + 16, dtype=torch.uint8, device=self.device)
+                for arc, ain, n, o in spans: self.packed[o:o + n].copy_(arc.host[ain:ain + n])
         else:
             self.device = next((arc.dev.device for arc, *_ in segs + raws), None)
         self.copies = [(None if self.packed is not None else arc.dev, d, ain, ln) for arc, d, ain, ln in raws]   # None: packed
@@ -211,7 +250,7 @@ class Group:
             ref = arc.ref
             if ref is not None and self.device is not None and _dev(ref.device) != self.device:
                 raise ValueError(f"{arc.path}: the reference is on {ref.device}, the group on {self.device}")
-            with _on(self.device):
+            with _on(self.device), _phase("parse"):
                 bad = lib().cmxg_prepare(src.data_ptr(), src.numel() - 16, ref.data_ptr() if ref is not None else None, arc.rlen if ref is not None else 0,
                                          arc.sw, n, (ctypes.c_int * n)(*[x[0] for x in ss]), A(1), A(2), A(3), A(4), A(5), ctypes.byref(g), msg, 256)
             if bad: raise RuntimeError(f"{arc.path}: {msg.value.decode()}")
@@ -256,10 +295,21 @@ class Group:
     def verify(self, buf):
         """checks buf, which holds this group's decoded tensors, against the checks the archive stores for its coded
         segments (copying buf to the host); raises ValueError naming the archive on a mismatch"""
-        if not self.checks: return
+        self.check_host(self.to_host(buf))
+
+    def to_host(self, buf):
+        """waits for the decode into buf and raises on a decode error; buf's decoded bytes copied to (pinned) host
+        memory, for check_host (None: nothing to check)"""
+        if not self.checks: return None
         e = self.errors()
         if e: raise ValueError(f"{self.checks[0][3]}: decode error {e:#x}: corrupt archive or wrong reference")
-        got = seg_checks(buf[:self.size].cpu(), [(d, n) for d, n, _, _ in self.checks])
+        h = torch.empty(self.size, dtype=torch.uint8, pin_memory=buf.is_cuda)
+        return h.copy_(buf[:self.size])
+
+    def check_host(self, h):
+        """the checks of the decoded bytes h (to_host) against the stored ones (no GPU; another thread can run it)"""
+        if h is None: return
+        got = seg_checks(h, [(d, n) for d, n, _, _ in self.checks])
         bad = next((c for c, g in zip(self.checks, got) if c[2] != g), None)
         if bad is not None: raise ValueError(f"{bad[3]}: checksum mismatch after decoding: corrupt archive or wrong reference")
 
@@ -694,13 +744,13 @@ def upload_file(path, device="cuda", align=256):
     and the storage of load_plain's parameters).  For a safetensors file the bytes are placed so that its data section
     starts on an align-byte boundary, so the tensors load_plain views are aligned like ordinary allocations (cuBLAS
     picks its kernels by pointer alignment: misaligned weights give different, though equally valid, rounding)."""
-    data = open(path, "rb").read()
-    shift = 0
-    if path.endswith(".safetensors") and len(data) >= 8:
-        start = 8 + struct.unpack_from("<Q", data, 0)[0]; shift = (-start) % align
-    big = torch.empty(len(data) + 16 + shift, dtype=torch.uint8, device=device)
+    with _phase("read"): host = read_file(path)
+    n, shift = host.numel(), 0
+    if path.endswith(".safetensors") and n >= 8:
+        start = 8 + struct.unpack_from("<Q", memoryview(host.numpy()), 0)[0]; shift = (-start) % align
+    big = torch.empty(n + 16 + shift, dtype=torch.uint8, device=device)
     t = big[shift:]
-    t[:len(data)].copy_(torch.frombuffer(bytearray(data), dtype=torch.uint8)); t[len(data):].zero_()
+    with _phase("h2d"): t[:n].copy_(host); t[n:].zero_()
     return t
 
 
@@ -710,7 +760,7 @@ def load_plain(model_dir, files, device="cuda", model=None):
     from transformers import AutoConfig, AutoModelForCausalLM
     device = _dev(device)
     if model is None:
-        with params_on_meta():
+        with params_on_meta(), _phase("build"):
             cfg = AutoConfig.from_pretrained(model_dir)
             try: model = AutoModelForCausalLM.from_config(cfg, dtype=torch.bfloat16)
             except TypeError: model = AutoModelForCausalLM.from_config(cfg, torch_dtype=torch.bfloat16)
@@ -768,7 +818,7 @@ def load_model(model_dir, archive_paths, device="cuda", refs=None, group_layers=
     if refs and len(devs) > 1: raise ValueError("archives made given a reference: one device only")
     if model is None:
         config = AutoConfig.from_pretrained(model_dir)
-        with params_on_meta():
+        with params_on_meta(), _phase("build"):
             try: model = AutoModelForCausalLM.from_config(config, dtype=torch.bfloat16)
             except TypeError: model = AutoModelForCausalLM.from_config(config, torch_dtype=torch.bfloat16)   # transformers < 4.56
     model.eval()
@@ -815,17 +865,27 @@ def load_model(model_dir, archive_paths, device="cuda", refs=None, group_layers=
         else: owners = sorted({n.rsplit(".", 1)[0] for _, ns in items for n in ns})    # tied: every module using it
         for o in owners: hooked.setdefault(o, []).append(g)
     if verify:                                   # each group decoded once and checked, before any of it is used
-        for g in groups:
-            t = torch.empty(g.size + 16, dtype=torch.uint8, device=g.device)
-            with _on(g.device): g.decode(t); g.verify(t)
-            del t
+        # the checks (on the host) of up to 8 groups run on other threads while the next groups decode
+        with ThreadPoolExecutor(8) as ex:
+            pend = []
+            for g in groups:
+                t = torch.empty(g.size + 16, dtype=torch.uint8, device=g.device)
+                with _on(g.device):
+                    with _phase("decode"): g.decode(t)
+                    with _phase("check"): h = g.to_host(t)   # waits for the decode, copies it to the host
+                pend.append(ex.submit(g.check_host, h)); del t
+                if len(pend) >= 8:
+                    with _phase("check"): pend.pop(0).result()
+            with _phase("check"):
+                for f in pend: f.result()
     cm = CompressedModel(model, archives, groups, resident, hooked, pool)
     for g in groups: cm._attach(g)
     cm.resident_errors = 0
     for src, ns in resident_items:
         g = Group([(where[src], src)], dev_of(src)); t = torch.empty(g.size, dtype=torch.uint8, device=dev_of(src))
-        g.decode(t); cm.resident_errors |= g.errors()
-        if verify: g.verify(t)
+        with _phase("decode"): g.decode(t); cm.resident_errors |= g.errors()
+        if verify:
+            with _phase("check"): g.verify(t)
         views = g.views(t); g.release()
         prm = nn.Parameter(views[src], requires_grad=False)
         for n in ns:
@@ -850,7 +910,8 @@ def load_model(model_dir, archive_paths, device="cuda", refs=None, group_layers=
     model.cmx = cm
     cm.layer_groups = sorted((g for g in groups if hasattr(g, "layer")), key=lambda g: (g.layer, str(g.device)))
     cm.compressed_layers, cm.decoded_layers, order = len(cm.layer_groups), [], None
-    if compressed_layers is not None or gpu_budget is not None:
-        order = _dial(cm, model, compressed_layers, gpu_budget, prefetch)
-    if prefetch and cm.groups: cm.enable_prefetch("fast" if prefetch is True else prefetch, order=order)   # none left: all kept decoded
+    with _phase("schedule"):                     # the dial, and decoding ahead (one traced forward pass)
+        if compressed_layers is not None or gpu_budget is not None:
+            order = _dial(cm, model, compressed_layers, gpu_budget, prefetch)
+        if prefetch and cm.groups: cm.enable_prefetch("fast" if prefetch is True else prefetch, order=order)   # none left: all kept decoded
     return model

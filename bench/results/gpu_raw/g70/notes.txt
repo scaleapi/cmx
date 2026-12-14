@@ -1,0 +1,3 @@
+start g70 (cmx-oss 3ea9ce7): 2 x NVIDIA H100 80GB HBM3, 192 cpus, 1999 GB RAM, 27T free
+compressed /tmp/w/tp2 -s 32 in 65 s: 141110225568 -> 92961431108 bytes
+done g70

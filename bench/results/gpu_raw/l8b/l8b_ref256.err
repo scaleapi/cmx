@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "bench/ref_load_bench.py", line 50, in <module>
+    del plain; empty()
+               ^^^^^^^
+  File "bench/ref_load_bench.py", line 29, in empty
+    if CUDA: empty()
+             ^^^^^^^
+  File "bench/ref_load_bench.py", line 29, in empty
+    if CUDA: empty()
+             ^^^^^^^
+  File "bench/ref_load_bench.py", line 29, in empty
+    if CUDA: empty()
+             ^^^^^^^
+  [Previous line repeated 996 more times]
+RecursionError: maximum recursion depth exceeded
