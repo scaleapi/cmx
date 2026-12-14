@@ -227,28 +227,31 @@ generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 | **QwQ-32B, cmx** | **46.1 GB** | 144k | **7.0** | **105** | **351** | **565** |
 | Llama-3.3-70B, bfloat16, 2 GPUs | 141.2 GB | 84k | 10.7 | 147 | out of memory | out of memory |
 | Llama-3.3-70B, DFloat11, 2 GPUs | 101.4 GB | 205k | 3.0 | 46 | 157 | 264 |
-| **Llama-3.3-70B, cmx, 2 GPUs** | **101.0 GB** | 204k | **3.5** | **53** | **176** | out of memory |
+| **Llama-3.3-70B, cmx, 2 GPUs** | **101.0 GB** | 204k | **3.5** | **53** | **176** | **291**† |
 
 - **Against DFloat11:** the two run at about the same speed. In the table, cmx is 6–10% faster on one H100 and
-  12–15% faster on Llama-3.3-70B, but cmx decodes the next layer on a second CUDA stream while the current one
+  10–15% faster on Llama-3.3-70B, but cmx decodes the next layer on a second CUDA stream while the current one
   runs, and DFloat11 decodes each layer when it is needed. With the same policy (both on demand, cmx with 64 KiB
   sub-streams), cmx is 1–4% slower on Qwen3-14B: 9.0 against 9.1 tok/s at batch 1 and 524 against 544 at batch 64
   (`bench/results/qwen3-14b-h100-prefetch/`). With the default 256 KiB sub-streams it is slower still (7.9 tok/s
   at batch 1, even decoding ahead). Decoding ahead could be added to DFloat11 too.
 - **Memory and loading against DFloat11:** cmx's archives are smaller, but its decode buffers and parse tables
   leave slightly less room for the KV cache: 380k against 382k tokens on Qwen3-14B, 144k against 145k on QwQ-32B
-  and 204k against 205k on Llama-3.3-70B. At batch 128 on Llama-3.3-70B, cmx runs out of memory while DFloat11
-  just fits (151 of 160 GB); cmx's peak is already 1.3 GB higher at batch 64. Loading is much slower: 64 s against
+  and 204k against 205k on Llama-3.3-70B. Both run batch 128 on Llama-3.3-70B (peaks of 152.6 and 151 of 160 GB)
+  and neither runs batch 192. Loading is much slower: 64 s against
   5 s for DFloat11 (and 7 s for bfloat16) on Qwen3-14B, 146 s against 13 s on QwQ-32B and 292 s against 10 s on
   Llama-3.3-70B. These loads include checking every segment's checksum (`verify=True`, the default); how much of
   the time that takes has not been measured.
   *The weights column counts PyTorch's allocator only, not the parse tables `libcmxgpu` allocates; the KV-cache
   column comes from the free memory after loading and counts everything.
+  †Measured after `load_model` was changed to split the layers evenly over GPUs (40 and 40; it used to put 41 on
+  the first GPU, which also holds the embedding). Same settings, in `bench/results/buffers-h100/`; batch 1–64 and
+  the KV-cache room did not change.
 - **Against bfloat16:** both compressed formats cost speed: 0.69x at batch 1 on Qwen3-14B. The decoder runs at about
   550 GB/s of bfloat16 output, while a plain matmul reads the weights at about 2.3 TB/s. Use compressed weights
   when memory is what limits you: the KV cache gets 14% more room on Qwen3-14B, 2.0× on QwQ-32B and 2.4× on
   Llama-3.3-70B. QwQ-32B in bfloat16 runs out of memory at batch 96 and Llama-3.3-70B at batch 64; compressed,
-  they run batch 128 and 64.
+  both run batch 128.
 - **vLLM** (`python/cmx_vllm.py`, `load_format="cmx"`, vLLM 0.32, Qwen3-14B; `bench/results/vllm-qwen3-warm-h100/`):
   cmx gives 18% more KV cache than bfloat16 and runs at 16.2 / 255 / 997 tok/s at batch 1 / 16 / 64, against
   84.6 / 1314 / 4584 for bfloat16 with full CUDA graphs. Greedy tokens are identical.
