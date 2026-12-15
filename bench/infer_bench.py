@@ -206,7 +206,8 @@ for B in [int(b) for b in a.batches.split(",")]:
             o = model.generate(ids, max_new_tokens=a.new_tokens, min_new_tokens=a.new_tokens, **kw)
             sync(); ts.append(time.time() - t)
         t = statistics.median(ts); new = o.shape[1] - a.prompt_len
-        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "ms_per_step": 1e3 * t / new, "peak_bytes": peak, "peak_per_gpu": peak_gpu}
+        r = {"batch": B, "new_tokens": new, "s": t, "s_all": ts, "tok_s": B * new / t, "tok_s_min": B * new / max(ts),
+             "tok_s_max": B * new / min(ts), "ms_per_step": 1e3 * t / new, "peak_bytes": peak, "peak_per_gpu": peak_gpu}
     except torch.cuda.OutOfMemoryError as e:
         r = {"batch": B, "oom": True, "oom_msg": str(e)[:500],
              "peak_per_gpu": [torch.cuda.max_memory_allocated(i) for i in range(torch.cuda.device_count())]}; torch.cuda.empty_cache()
