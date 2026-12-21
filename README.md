@@ -32,7 +32,7 @@ straight from their compressed weights at about DFloat11's speed.
 | **Compression speed**, weights, 16 CPU threads | **4.2–4.9× faster** | ZipNN |
 | **Qwen2.5-72B-Instruct given its base** (145 GB), 16 x86 threads | **66 s** | 362 s (BitX) |
 | **GPU decode**, Qwen3-14B on one H100 | **571 GB/s at 66.27%** | 529 GB/s at 68.17% (DFloat11) |
-| **Running a model from its compressed weights**, tokens/s | **on par**: 0.96–0.99× with the same decode policy (Qwen3-14B), 1.06–1.15× when cmx decodes the next layer ahead (14B–70B) | DFloat11 |
+| **Running a model from its compressed weights**, tokens/s | **on par or slightly faster** with the same decode policy (QwQ-32B, one job, 32 KiB sub-streams): 1.01–1.02× with both decoding each layer on demand, 1.08× with both decoding the next layer ahead | DFloat11 |
 | **Silesia** (general data), bits per byte | **1.353** | 1.476 (zpaq `-m5`), 1.829 (`xz -9e`); paq8px and precomp + cmix are smaller (1.045, 1.067) |
 
 - **Fine-tunes shrink to 30–44% of their size.** Given its base model, a fine-tune is 4.7–5.1 percentage points
@@ -44,9 +44,10 @@ straight from their compressed weights at about DFloat11's speed.
   the base cmx decodes at 275 GB/s. The GPU pays off when weights stay on the GPU: for file-to-file use, the CPU
   path is faster end to end.
 - **Runs models from compressed weights.** Models in transformers and vLLM run straight from their archives, each
-  layer decoded bit for bit just before it runs. That runs at about DFloat11's speed (1–4% slower with the same
-  decode policy on Qwen3-14B; 6–15% faster when cmx decodes the next layer ahead, from Qwen3-14B to Llama-3.3-70B),
-  and 30–67% slower than plain bfloat16 at batch 1, in exchange for 14% to 2.4× more room for the KV cache. Loading
+  layer decoded bit for bit just before it runs. That runs at about DFloat11's speed (with the same decode policy
+  on QwQ-32B in one job, 1–2% faster with both decoding on demand and 8% faster with both decoding the next layer
+  ahead, with 32 KiB sub-streams), and 30–67% slower than plain bfloat16 at batch 1, in exchange for 14% to 2.4×
+  more room for the KV cache, slightly more than DFloat11 leaves with the same policy. Loading
   takes longer than with DFloat11. For many fine-tunes of one base, converting each to bfloat16 when it is needed halves the cost
   of swapping one in. [Details](#running-a-model-from-its-compressed-weights-gpu).
 - **Pareto-optimal on general data.** Averaged over the 7 benchmarks on which paq8px was also run (geometric
@@ -231,13 +232,21 @@ generations. cmx uses `-s 32` with decoding ahead (`prefetch="compact"`).
 
 - **Against DFloat11:** the two run at about the same speed. In the table, cmx is 6–10% faster on one H100 and
   10–15% faster on Llama-3.3-70B, but cmx decodes the next layer on a second CUDA stream while the current one
-  runs, and DFloat11 decodes each layer when it is needed. With the same policy (both on demand, cmx with 64 KiB
-  sub-streams), cmx is 1–4% slower on Qwen3-14B: 9.0 against 9.1 tok/s at batch 1 and 524 against 544 at batch 64
-  (`bench/results/qwen3-14b-h100-prefetch/`). With the default 256 KiB sub-streams it is slower still (7.9 tok/s
-  at batch 1, even decoding ahead). Decoding ahead could be added to DFloat11 too.
-- **Memory and loading against DFloat11:** cmx's archives are smaller, but its decode buffers and parse tables
-  leave slightly less room for the KV cache: 380k against 382k tokens on Qwen3-14B, 144k against 145k on QwQ-32B
-  and 204k against 205k on Llama-3.3-70B. Both run batch 128 on Llama-3.3-70B (peaks of 152.6 and 151 of 160 GB)
+  runs, and DFloat11 decodes each layer when it is needed. A later run on QwQ-32B compares the two with the same
+  policy in one job (`bench/infer_bench.py`, batch 1, 16 and 64, median of 3; run `qwq` in
+  `bench/results/gpu/tok_s.tsv`), with DFloat11's layers decoded ahead on the same schedule as cmx's by `bench/df11_prefetch.py`. With both
+  decoding on demand, cmx with 32 KiB sub-streams runs at 1.01–1.02× DFloat11's speed (6.63 against 6.51 tok/s at
+  batch 1, 388 against 383 at batch 64), and at 0.97–1.03× across sub-stream sizes (16 to 256 KiB; 64 and 256 KiB
+  are 2–3% slower). With both decoding the next layer ahead, cmx is 1.08× faster with 32 KiB sub-streams (7.03
+  against 6.51 tok/s at batch 1, 414 against 382 at batch 64, both with `prefetch="fast"`) and 1.04–1.13× across sub-stream sizes and the two
+  decode-ahead modes. An earlier run on Qwen3-14B with the same policy (both on demand, cmx with 64 KiB
+  sub-streams) found cmx 1–4% slower (`bench/results/qwen3-14b-h100-prefetch/`).
+- **Memory and loading against DFloat11:** cmx's archives are smaller and, with the same decode policy, leave
+  slightly more room for the KV cache. In the QwQ-32B run above (`bench/results/gpu/memory.tsv`), cmx with 32 KiB
+  sub-streams leaves 148k tokens against 145k for DFloat11 with both decoding on demand, and 144k against 141k
+  with both decoding ahead (147k–150k and 143k–146k across sub-stream sizes). In the table, cmx has slightly less
+  room (380k against 382k tokens on Qwen3-14B, 144k against 145k on QwQ-32B and 204k against 205k on
+  Llama-3.3-70B) because only cmx decodes ahead there, which needs a larger decode buffer. Both run batch 128 on Llama-3.3-70B (peaks of 152.6 and 151 of 160 GB)
   and neither runs batch 192. Loading is much slower: 64 s against
   5 s for DFloat11 (and 7 s for bfloat16) on Qwen3-14B, 146 s against 13 s on QwQ-32B and 292 s against 10 s on
   Llama-3.3-70B. These loads include checking every segment's checksum (`verify=True`, the default); how much of
